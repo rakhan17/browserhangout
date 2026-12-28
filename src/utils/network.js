@@ -97,18 +97,18 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
     if (p) { p.ping = rtt; p.lastSeen = Date.now(); emit() }
   })
 
-  room.onPeerJoin = ({ peerId }) => {
+  room.onPeerJoin(({ peerId }) => {
     stateAction.send({ ...local }, { target: peerId })
     if (local.avatar) avatarAction.send({ avatar: local.avatar }, { target: peerId })
     onStatus('connected')
-  }
-  room.onPeerLeave = ({ peerId }) => {
+  })
+  room.onPeerLeave(({ peerId }) => {
     peers.delete(peerId)
     pendingPings.delete(peerId)
     emit()
     onStatus(peers.size ? 'connected' : 'solo')
-  }
-  room.onError = (error) => onStatus(error?.code === 'room-full' ? 'full' : 'relay-error')
+  })
+  room.onError((error) => onStatus(error?.code === 'room-full' ? 'full' : 'relay-error'))
 
   room.getSelf().then(({ peerId, userId }) => {
     localId = peerId || userId
