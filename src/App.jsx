@@ -65,6 +65,7 @@ export default function App() {
   const openChat = useCallback(() => {
     isChatOpenRef.current = true
     setChatOpen(true)
+    setChatPanel(true)
     requestAnimationFrame(() => chatInputRef.current?.focus())
   }, [])
   const closeChat = useCallback(() => {
@@ -277,7 +278,7 @@ export default function App() {
         </div>
         <div className="chat-scroll flex max-h-[min(34vh,300px)] min-h-[92px] flex-col gap-2 overflow-y-auto px-4 py-3">
           {messages.length === 0 && <div className="m-auto py-5 text-center"><p className="text-xs text-[#b4c3b1]">The city is peaceful… for now.</p><p className="mt-1 text-[10px] text-[#819180]">Say hello to everyone.</p></div>}
-          {messages.map(message => <div key={message.id} className="text-[12px] leading-relaxed"><span className="mr-1 text-[10px] font-bold text-[#b9d7a5]">[{message.region}]</span>{message.isAdmin && <span className="mr-1 text-[#facc15]">♛</span>}<span className={message.isAdmin ? 'font-bold text-[#facc15]' : 'font-bold text-[#edf2e9]'}>{message.name}:</span><span className={message.isAdmin ? 'ml-1 break-words text-[#facc15]' : 'ml-1 break-words text-[#d2d9ce]'}>{message.text}</span></div>)}
+          {messages.map(message => <div key={message.id} className={`text-[12px] leading-relaxed ${message.ghostMode ? 'text-violet-300' : message.isAdmin ? 'text-amber-200' : 'text-[#d2d9ce]'}`}>{message.ghostMode ? <span className="mr-1 font-black text-violet-300">?</span> : message.isAdmin ? <span className="mr-1 text-amber-200">♛</span> : null}<span className="font-bold">{message.name}</span><span className="ml-1 break-words">{message.text}</span></div>)}
           <div ref={chatEndRef}/>
         </div>
         {chatOpen && <form onSubmit={sendChat} className="flex items-center gap-2 border-t border-white/10 p-2.5">
@@ -299,6 +300,19 @@ export default function App() {
         <button onClick={toggleSafeMode} aria-pressed={safeMode} className={`panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold ${safeMode ? 'text-[#d8e9c8]' : 'text-[#e3e9df]'} hover:bg-white/10`}>{safeMode ? <ShieldOff size={14}/> : <ShieldCheck size={14}/>}Mode Aman {safeMode ? 'On' : 'Off'}</button>
         <button onClick={leave} className="panel-glass rounded-xl px-3.5 py-2.5 text-[11px] font-bold text-[#e3e9df] transition hover:bg-rose-950/70">Leave</button>
       </div>
+      <div className="mobile-controls md:hidden">
+        <VirtualJoystick onChange={setMoveVector}/>
+        <div className="mobile-actions">
+          <button className={`action-round ${sprinting ? 'active' : ''}`} onPointerDown={e => { e.preventDefault(); setSprinting(true) }} onPointerUp={() => setSprinting(false)} onPointerCancel={() => setSprinting(false)}>RUN</button>
+          <button className="action-round" onClick={openChat}><MessageCircle size={19}/></button>
+        </div>
+      </div>
+      {localPlayer.isAdmin && adminPanel && <div className="panel-glass absolute left-1/2 top-1/2 z-40 w-[min(330px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#b99a62]/35 p-4 shadow-2xl">
+        <div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-bold text-[#e8d19a]">♛ Admin Console</p><p className="text-[10px] text-white/45">Personal controls</p></div><button onClick={() => setAdminPanel(false)} className="rounded-lg p-1.5 hover:bg-white/10"><X size={15}/></button></div>
+        <p className="mb-2 text-xs font-bold">Ukuran tubuh sendiri</p>
+        <div className="mb-3 flex gap-2"><input type="number" min="0.08" max="8" step="0.05" value={selfScale} onChange={e => setSelfScale(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-black/30 px-3 text-xs outline-none"/><button onClick={applySelfScale} className="rounded-lg bg-[#d8c18f] px-3 text-xs font-bold text-[#292216]">Set</button><button onClick={() => { setSelfScale('1'); setLocalPlayer(p => ({...p,scale:1})); network.current?.updateProfile({scale:1}) }} className="rounded-lg border border-white/15 px-3 text-xs">Reset</button></div>
+        <button onClick={toggleGhostMode} className={`flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-xs font-semibold ${ghostMode ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-white/5'}`}><Ghost size={16}/> Ghost Mode {ghostMode ? 'ON' : 'OFF'}</button>
+      </div>}
       {adminTarget && localPlayer.isAdmin && <div className="panel-glass absolute left-1/2 top-1/2 z-30 w-[min(260px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-amber-300/40 p-3 shadow-2xl">
         <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-amber-300">♛ Admin · {adminTarget.name}</p><button onClick={() => setAdminTarget(null)} className="rounded p-1 text-white/60 hover:bg-white/10"><X size={14}/></button></div>
         <div className="grid grid-cols-2 gap-2">
