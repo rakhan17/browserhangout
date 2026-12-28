@@ -51,7 +51,7 @@ export default function App() {
   const network = useRef(null)
   const originalName = useRef(savedName)
   const originalAvatar = useRef(savedAvatar)
-  const localPosition = useRef({ x: 2400, y: 1900 })
+  const localPosition = useRef({ x: 1300, y: 1320 })
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
@@ -180,7 +180,7 @@ export default function App() {
       setAvatar(dataURL)
       setLocalPlayer(previous => ({ ...previous, avatar: dataURL }))
       try { localStorage.setItem('browserhangout-avatar', dataURL) } catch {}
-      network.current?.updateAvatar(dataURL)
+      if (!safeMode && !ghostMode) network.current?.updateAvatar(dataURL)
     } catch (error) {
       setAvatarError(error?.message || 'Tidak bisa memproses foto.')
     } finally {
