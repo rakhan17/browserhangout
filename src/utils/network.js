@@ -25,7 +25,7 @@ export function connectRoom({name,avatar='',isAdmin=false,onPlayers,onChat,onSta
   const spawn=getSpawnPoint()
   let localId='', closed=false, lastPositionSent=0, lastX=NaN,lastY=NaN,wasMoving=false
   const local={id:'',name,region:detectRegion(),x:spawn.x,y:spawn.y,avatar,isAdmin,avgPing:null,ghostMode:false,safeMode:false,scale:1,emote:'',emoteUntil:0,jailed:false,grabbedBy:'',grabTarget:null,frozenUntil:0,fling:null,chatText:'',chatExpiresAt:0}
-  const snapshot=()=>({...local,name:local.ghostMode?'?':local.name,region:(local.ghostMode||local.safeMode)?'':local.region,isAdmin:local.ghostMode?false:local.isAdmin,avatar:undefined})
+  const snapshot=()=>({...local,name:local.ghostMode?'?':local.name,region:(local.ghostMode||local.safeMode)?'':local.region,isAdmin:(local.ghostMode||local.safeMode)?false:local.isAdmin,avatar:undefined})
   const emit=()=>{
     const pings=[...peers.values()].map(p=>p.ping).filter(Number.isFinite)
     local.avgPing=pings.length?Math.round(pings.reduce((a,b)=>a+b,0)/pings.length):null
@@ -89,7 +89,7 @@ export function connectRoom({name,avatar='',isAdmin=false,onPlayers,onChat,onSta
   const sendMessage=text=>{
     const clean=String(text).trim().slice(0,MAX_CHAT);if(!clean)return
     local.chatText=clean;local.chatExpiresAt=Date.now()+6000;stateAction.send(snapshot())
-    chatAction.send({name:local.ghostMode?'?':local.name,region:(local.ghostMode||local.safeMode)?'':local.region,text:clean,at:Date.now(),isAdmin:local.isAdmin&&!local.ghostMode,ghostMode:local.ghostMode,safeMode:local.safeMode})
+    chatAction.send({name:local.ghostMode?'?':local.name,region:(local.ghostMode||local.safeMode)?'':local.region,text:clean,at:Date.now(),isAdmin:local.isAdmin&&!local.ghostMode&&!local.safeMode,ghostMode:local.ghostMode,safeMode:local.safeMode})
   }
   const updateAvatar=value=>{local.avatar=value||'';avatarAction.send({avatar:local.avatar});emit()}
   const updateProfile=patch=>{
