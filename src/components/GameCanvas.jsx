@@ -126,12 +126,12 @@ export default function GameCanvas({ joined, player, players, onMove }) {
       ctx.strokeStyle='rgba(35,72,43,.6)';ctx.lineWidth=12;ctx.strokeRect(0,0,WORLD.width,WORLD.height)
       const remotes=[...remote.current.values()].sort((a,b)=>a.y-b.y)
       remotes.forEach(p=>{p.x+=(p.targetX-p.x)*.24;p.y+=(p.targetY-p.y)*.24;drawPlayer(p,false,now)})
-      if(joined) drawPlayer({x:position.current.x,y:position.current.y,name:player?.name||'You',region:player?.region||'ID',ping:0},true,now)
+      if(joined) drawPlayer({x:position.current.x,y:position.current.y,name:player?.name||'You',region:player?.region||'ID',ping:0,chatText:player?.chatText||'',chatExpiresAt:player?.chatExpiresAt||0},true,now)
       ctx.restore()
       raf=requestAnimationFrame(draw)
     }
     raf=requestAnimationFrame(draw)
     return()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect()}
-  }, [joined, onMove, player?.name, player?.region])
+  }, [joined, onMove, player?.name, player?.region, player?.chatText, player?.chatExpiresAt])
   return <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout garden map" />
 }
