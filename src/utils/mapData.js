@@ -17,12 +17,12 @@ export const BUILDINGS = [
   { id: 'tower-k', x: 1300, y: 1460, w: 300, h: 260, color: '#bfcac8', roof: '#718487', floors: 5, kind: 'tower' },
   { id: 'tower-l', x: 1690, y: 1460, w: 210, h: 260, color: '#d1cfc5', roof: '#7e8b83', floors: 4, kind: 'tower' },
 
-  { id: 'home-a', x: 3250, y: 440, w: 230, h: 170, color: '#e7d9c1', roof: '#a96c55', kind: 'home' },
-  { id: 'home-b', x: 3590, y: 440, w: 230, h: 170, color: '#e0e4d8', roof: '#647f98', kind: 'home' },
-  { id: 'home-c', x: 3930, y: 440, w: 230, h: 170, color: '#e9d9c7', roof: '#6e896d', kind: 'home' },
-  { id: 'home-d', x: 3250, y: 800, w: 230, h: 170, color: '#e2dfd1', roof: '#7b8587', kind: 'home' },
-  { id: 'home-e', x: 3590, y: 800, w: 230, h: 170, color: '#eadcc9', roof: '#a66d57', kind: 'home' },
-  { id: 'home-f', x: 3930, y: 800, w: 230, h: 170, color: '#dfe5d9', roof: '#71899a', kind: 'home' },
+  { id: 'home-a', x: 3250, y: 440, w: 230, h: 170, color: '#e7d9c1', roof: '#a96c55', kind: 'home', interior: true },
+  { id: 'home-b', x: 3590, y: 440, w: 230, h: 170, color: '#e0e4d8', roof: '#647f98', kind: 'home', interior: true },
+  { id: 'home-c', x: 3930, y: 440, w: 230, h: 170, color: '#e9d9c7', roof: '#6e896d', kind: 'home', interior: true },
+  { id: 'home-d', x: 3250, y: 800, w: 230, h: 170, color: '#e2dfd1', roof: '#7b8587', kind: 'home', interior: true },
+  { id: 'home-e', x: 3590, y: 800, w: 230, h: 170, color: '#eadcc9', roof: '#a66d57', kind: 'home', interior: true },
+  { id: 'home-f', x: 3930, y: 800, w: 230, h: 170, color: '#dfe5d9', roof: '#71899a', kind: 'home', interior: true },
   { id: 'home-g', x: 3250, y: 1160, w: 230, h: 170, color: '#e8ddca', roof: '#6d896e', kind: 'home' },
   { id: 'home-h', x: 3590, y: 1160, w: 230, h: 170, color: '#e1dfd4', roof: '#a66e58', kind: 'home' },
   { id: 'home-i', x: 3930, y: 1160, w: 230, h: 170, color: '#e9ddc8', roof: '#778a9b', kind: 'home' },
@@ -76,13 +76,26 @@ export const ROADS = [
   { x: 3180, y: 1760, w: 1100, h: 88 },
   { x: 3180, y: 2120, w: 1100, h: 88 }
 ]
-export const COLLIDERS = BUILDINGS.map(b => ({ x: b.x - 10, y: b.y - 10, w: b.w + 20, h: b.h + 20 }))
+export const INTERIOR_BUILDINGS = BUILDINGS.filter(b => b.interior)
+export const COLLIDERS = BUILDINGS.filter(b => !b.interior).map(b => ({ x: b.x - 10, y: b.y - 10, w: b.w + 20, h: b.h + 20 }))
 export const FOUNTAIN = { x: 2400, y: 1740, r: 72 }
 export const DOCK = { x: 3750, y: 3190, w: 180, h: 360 }
 
 export function isWalkable(x, y, radius = 14) {
   const onDock = x >= DOCK.x + radius && x <= DOCK.x + DOCK.w - radius && y >= DOCK.y + radius && y <= DOCK.y + DOCK.h - radius
   if (!onDock && (x < COAST.landLeft + radius || y < COAST.landTop + radius || x > COAST.landRight - radius || y > COAST.landBottom - radius)) return false
+  for (const b of INTERIOR_BUILDINGS) {
+    const insideX = x > b.x + radius && x < b.x + b.w - radius
+    const insideY = y > b.y + radius && y < b.y + b.h - radius
+    if (insideX && insideY) return true
+    const wall = 10
+    const nearLeft = Math.abs(x - b.x) < radius + wall && y > b.y - radius && y < b.y + b.h + radius
+    const nearRight = Math.abs(x - (b.x + b.w)) < radius + wall && y > b.y - radius && y < b.y + b.h + radius
+    const nearTop = Math.abs(y - b.y) < radius + wall && x > b.x - radius && x < b.x + b.w + radius
+    const doorOpen = Math.abs(x - (b.x + b.w / 2)) < 30 && y >= b.y + b.h - radius && y <= b.y + b.h + 28
+    const nearBottom = Math.abs(y - (b.y + b.h)) < radius + wall && x > b.x - radius && x < b.x + b.w + radius && !doorOpen
+    if (nearLeft || nearRight || nearTop || nearBottom) return false
+  }
   for (const r of COLLIDERS) {
     const nearestX = Math.max(r.x, Math.min(x, r.x + r.w))
     const nearestY = Math.max(r.y, Math.min(y, r.y + r.h))
