@@ -111,6 +111,10 @@ export default function App() {
     setPlayers([])
     setMessages([])
     setLocalChat(null)
+    setSafeMode(false)
+    setGhostMode(false)
+    setAdminPanel(false)
+    setAdminTarget(null)
   }
 
   const sendChat = (event) => {
