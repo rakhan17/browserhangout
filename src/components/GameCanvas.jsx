@@ -1,137 +1,454 @@
 import { useEffect, useRef } from 'react'
-import { WORLD, RIVER, BRIDGES, TREES, FLOWERS, BENCHES, ROCKS, isWalkable } from '../utils/mapData'
+import { WORLD, COAST, PLAZA, BUILDINGS, ALL_TREES, BENCHES, STREETLIGHTS, ROADS, FOUNTAIN, DOCK, isWalkable, getSpawnPoint } from '../utils/mapData'
+import { decodeAvatar } from '../utils/avatar'
 
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
-const pingColor = (ping) => ping == null ? '#a1a1aa' : ping < 80 ? '#4ade80' : ping <= 180 ? '#facc15' : '#f87171'
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+const pingColor = (ping) => ping == null ? '#b7beb8' : ping < 80 ? '#79c98d' : ping <= 180 ? '#e5c56b' : '#e68178'
 
-export default function GameCanvas({ joined, player, players, onMove }) {
+function rounded(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, r)
+}
+function drawBuilding(ctx, b) {
+  const isHome = b.kind === 'home'
+  ctx.save()
+  if (isHome) {
+    ctx.fillStyle = '#7e9a70'
+    rounded(ctx, b.x - 26, b.y - 24, b.w + 52, b.h + 48, 12); ctx.fill()
+    ctx.strokeStyle = 'rgba(241,239,215,.7)'; ctx.lineWidth = 4; ctx.setLineDash([10, 7])
+    rounded(ctx, b.x - 18, b.y - 17, b.w + 36, b.h + 34, 9); ctx.stroke(); ctx.setLineDash([])
+    ctx.fillStyle = '#d2c9a9'; ctx.fillRect(b.x + b.w / 2 - 30, b.y + b.h, 60, 24)
+  }
+  ctx.fillStyle = 'rgba(32,43,40,.22)'
+  rounded(ctx, b.x + 18, b.y + 21, b.w, b.h, 9); ctx.fill()
+  ctx.fillStyle = b.color
+  rounded(ctx, b.x, b.y, b.w, b.h, isHome ? 8 : 10); ctx.fill()
+  ctx.fillStyle = b.roof
+  rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, isHome ? 6 : 8); ctx.fill()
+  if (isHome) {
+    ctx.fillStyle = '#d9d0bb'
+    ctx.fillRect(b.x + b.w / 2 - 22, b.y + b.h - 12, 44, 28)
+    ctx.fillStyle = '#e8e0ca'; ctx.fillRect(b.x + 20, b.y + 23, 34, 26)
+    ctx.fillStyle = 'rgba(235,242,224,.6)'
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(b.x + 24 + i * 10, b.y + b.h + 8, 3, 0, Math.PI * 2); ctx.fill() }
+  } else {
+    // Rooftop mechanical core and skylights.
+    ctx.fillStyle = 'rgba(233,239,229,.22)'
+    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+      ctx.fillRect(b.x + 24 + col * 34, b.y + 26 + row * 34, 22, 20)
+    }
+    ctx.fillStyle = '#56696b'
+    ctx.fillRect(b.x + b.w - 72, b.y + 22, 44, 34)
+    ctx.fillStyle = '#a8b4ac'
+    ctx.fillRect(b.x + b.w - 66, b.y + 28, 32, 22)
+    if (b.floors >= 6) {
+      ctx.strokeStyle = 'rgba(239,239,219,.7)'; ctx.lineWidth = 3
+      ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + b.h / 2, 30, 0, Math.PI * 2); ctx.stroke()
+      ctx.fillStyle = 'rgba(245,245,224,.75)'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('H', b.x + b.w / 2, b.y + b.h / 2 + 4)
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2
+    ctx.strokeRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20)
+  }
+  ctx.restore()
+}
+function drawTree(ctx, tree) {
+  ctx.save(); ctx.translate(tree.x, tree.y)
+  ctx.fillStyle = 'rgba(36,53,39,.2)'; ctx.beginPath(); ctx.ellipse(10, 15, tree.r * 1.12, tree.r * .82, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#81694b'; ctx.fillRect(-5, -3, 10, 28)
+  ctx.fillStyle = '#426f4e'; ctx.beginPath(); ctx.arc(0, -7, tree.r, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#57865c'; ctx.beginPath(); ctx.arc(-tree.r * .25, -tree.r * .3, tree.r * .58, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = 'rgba(239,244,215,.1)'; ctx.beginPath(); ctx.arc(-tree.r * .34, -tree.r * .43, tree.r * .25, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+}
+function buildMapCache() {
+  const cache = document.createElement('canvas')
+  cache.width = WORLD.width
+  cache.height = WORLD.height
+  const ctx = cache.getContext('2d', { alpha: false })
+  const sea = ctx.createLinearGradient(0, 0, WORLD.width, WORLD.height)
+  sea.addColorStop(0, '#4f91a4'); sea.addColorStop(.55, '#397d94'); sea.addColorStop(1, '#285f79')
+  ctx.fillStyle = sea; ctx.fillRect(0, 0, WORLD.width, WORLD.height)
+
+  // Island and the continuous golden shoreline.
+  ctx.fillStyle = '#d7b77b'; rounded(ctx, 145, 145, 4510, 3310, 170); ctx.fill()
+  ctx.fillStyle = '#8bab79'; rounded(ctx, 305, 305, 4190, 2990, 112); ctx.fill()
+  ctx.fillStyle = '#91ad7e'; ctx.fillRect(320, 320, 4160, 2480)
+  // Southern beach is intentionally broad and unobstructed.
+  ctx.fillStyle = '#dfc38d'; ctx.fillRect(320, 2780, 4160, 510)
+  ctx.fillStyle = 'rgba(255,246,214,.35)'
+  for (let i = 0; i < 110; i++) {
+    const x = 350 + ((i * 173) % 4100), y = 2810 + ((i * 97) % 450)
+    ctx.beginPath(); ctx.ellipse(x, y, 8 + (i % 4) * 3, 2, (i % 5) * .2, 0, Math.PI * 2); ctx.fill()
+  }
+
+  // Residential garden plots and clean road grid.
+  for (const b of BUILDINGS.filter(item => item.kind === 'home')) drawBuilding(ctx, b)
+  for (const road of ROADS) {
+    ctx.fillStyle = '#c2c3b5'
+    rounded(ctx, road.x - 17, road.y - 17, road.w + 34, road.h + 34, 12); ctx.fill()
+    ctx.fillStyle = '#626c6d'
+    rounded(ctx, road.x, road.y, road.w, road.h, 8); ctx.fill()
+    ctx.strokeStyle = 'rgba(246,244,225,.8)'; ctx.lineWidth = 4; ctx.setLineDash([26, 24])
+    ctx.beginPath()
+    if (road.w > road.h) { ctx.moveTo(road.x + 12, road.y + road.h / 2); ctx.lineTo(road.x + road.w - 12, road.y + road.h / 2) }
+    else { ctx.moveTo(road.x + road.w / 2, road.y + 12); ctx.lineTo(road.x + road.w / 2, road.y + road.h - 12) }
+    ctx.stroke(); ctx.setLineDash([])
+  }
+  // Downtown buildings, set back from sidewalks.
+  for (const b of BUILDINGS.filter(item => item.kind === 'tower')) drawBuilding(ctx, b)
+
+  // Zebra crossings at the principal intersections.
+  const crossings = [
+    [1950, 700, 112, 90, 'h'], [1950, 1260, 112, 90, 'h'],
+    [1950, 1880, 112, 90, 'h'], [3000, 680, 126, 90, 'h'],
+    [3000, 1040, 126, 90, 'h'], [3000, 1400, 126, 90, 'h'],
+    [3000, 1760, 126, 90, 'h'], [3000, 2120, 126, 90, 'h']
+  ]
+  ctx.fillStyle = 'rgba(245,244,228,.82)'
+  for (const [x, y, w, h] of crossings) {
+    for (let i = 0; i < 6; i++) {
+      if (w < h) ctx.fillRect(x - 5, y + i * 14, w + 10, 7)
+      else ctx.fillRect(x + i * 14, y - 5, 7, h + 10)
+    }
+  }
+
+  // Central civic plaza with pale stone rings and diagonal paths.
+  ctx.fillStyle = '#c9c5b0'; ctx.beginPath(); ctx.ellipse(PLAZA.x, PLAZA.y, 445, 370, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#ded9c6'; ctx.beginPath(); ctx.ellipse(PLAZA.x, PLAZA.y, 420, 346, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = '#b4ad96'; ctx.lineWidth = 5
+  ctx.beginPath(); ctx.ellipse(PLAZA.x, PLAZA.y, 360, 295, 0, 0, Math.PI * 2); ctx.stroke()
+  ctx.strokeStyle = '#bdb69f'; ctx.lineWidth = 22; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(PLAZA.x - 290, PLAZA.y - 240); ctx.lineTo(PLAZA.x + 290, PLAZA.y + 240); ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(PLAZA.x + 290, PLAZA.y - 240); ctx.lineTo(PLAZA.x - 290, PLAZA.y + 240); ctx.stroke()
+  ctx.fillStyle = '#91a97c'
+  for (const tree of ALL_TREES.filter(t => t.y > 1300 && t.y < 2200 && t.x > 1850 && t.x < 3000)) {
+    ctx.beginPath(); ctx.arc(tree.x, tree.y, 47, 0, Math.PI * 2); ctx.fill()
+  }
+  for (const bench of BENCHES) {
+    ctx.save(); ctx.translate(bench.x, bench.y); ctx.rotate(bench.a)
+    ctx.fillStyle = '#70553c'; ctx.fillRect(-28, -9, 56, 18)
+    ctx.fillStyle = '#b4875d'; ctx.fillRect(-26, -7, 52, 12)
+    ctx.fillStyle = '#584633'; ctx.fillRect(-22, 10, 6, 12); ctx.fillRect(16, 10, 6, 12)
+    ctx.restore()
+  }
+  // Fountain basin; water and jets are animated in the frame loop.
+  ctx.fillStyle = '#a8b5a9'; ctx.beginPath(); ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r + 15, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#6b9eaa'; ctx.beginPath(); ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#e2dfcf'; ctx.beginPath(); ctx.arc(FOUNTAIN.x, FOUNTAIN.y, 13, 0, Math.PI * 2); ctx.fill()
+
+  // Palm silhouettes and tidy beach parasols.
+  for (const palm of ALL_TREES.filter(t => t.y > 2780)) {
+    ctx.save(); ctx.translate(palm.x, palm.y)
+    ctx.fillStyle = '#8a704c'; ctx.fillRect(-5, -5, 10, 35)
+    ctx.strokeStyle = '#4c7854'; ctx.lineWidth = 8
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(a) * 18, Math.sin(a) * 15 - 15, Math.cos(a) * 43, Math.sin(a) * 31 - 14); ctx.stroke()
+    }
+    ctx.restore()
+  }
+  const umbrellas = [[700, 2910], [1120, 3160], [1540, 2900], [2050, 3160], [2520, 2910], [2960, 3160], [3410, 2910], [4200, 3150]]
+  const umbrellaColors = ['#c77e68', '#d9bd76', '#6e9290', '#b77d82']
+  umbrellas.forEach(([x, y], i) => {
+    ctx.fillStyle = '#8d7656'; ctx.fillRect(x - 2, y, 4, 36)
+    ctx.fillStyle = umbrellaColors[i % umbrellaColors.length]
+    ctx.beginPath(); ctx.moveTo(x - 28, y); ctx.quadraticCurveTo(x, y - 34, x + 28, y); ctx.closePath(); ctx.fill()
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 25); ctx.lineTo(x, y); ctx.stroke()
+  })
+
+  // Wooden pier reaches into the sea; the collision system keeps players on its deck.
+  ctx.fillStyle = 'rgba(28,43,42,.24)'; ctx.fillRect(DOCK.x + 12, DOCK.y + 14, DOCK.w, DOCK.h)
+  ctx.fillStyle = '#76583c'; ctx.fillRect(DOCK.x, DOCK.y, DOCK.w, DOCK.h)
+  ctx.fillStyle = '#b18459'; ctx.fillRect(DOCK.x + 9, DOCK.y, DOCK.w - 18, DOCK.h)
+  ctx.strokeStyle = '#d5ad7d'; ctx.lineWidth = 3
+  for (let y = DOCK.y + 8; y < DOCK.y + DOCK.h; y += 20) { ctx.beginPath(); ctx.moveTo(DOCK.x + 10, y); ctx.lineTo(DOCK.x + DOCK.w - 10, y); ctx.stroke() }
+  ctx.fillStyle = '#6d5038'
+  for (let y = DOCK.y + 18; y < DOCK.y + DOCK.h; y += 80) { ctx.fillRect(DOCK.x - 5, y, 12, 12); ctx.fillRect(DOCK.x + DOCK.w - 7, y, 12, 12) }
+
+  for (const light of STREETLIGHTS) {
+    ctx.fillStyle = '#53645a'; ctx.fillRect(light.x - 3, light.y - 3, 6, 23)
+    ctx.fillStyle = '#e6d9a8'; ctx.beginPath(); ctx.arc(light.x, light.y - 7, 8, 0, Math.PI * 2); ctx.fill()
+  }
+  for (const tree of ALL_TREES.filter(t => t.y < 2780)) drawTree(ctx, tree)
+
+  // District signboards.
+  ctx.font = '700 24px "DM Sans", sans-serif'; ctx.fillStyle = 'rgba(52,76,57,.7)'
+  ctx.fillText('DOWNTOWN', 980, 350)
+  ctx.fillText('RESIDENTIAL', 3570, 350)
+  ctx.fillText('CITY PLAZA', 2290, 1260)
+  ctx.fillText('SOUTH BEACH', 2280, 2740)
+  return cache
+}
+
+export default function GameCanvas({ joined, player, players, localChat, safeMode, isChatOpenRef, onMove }) {
   const canvasRef = useRef(null)
-  const keys = useRef(new Set())
-  const position = useRef({ x: 1200, y: 520 })
-  const camera = useRef({ x: 0, y: 0 })
-  const remote = useRef(new Map())
-  const frame = useRef(0)
-  const lastSend = useRef(0)
+  const minimapRef = useRef(null)
+  const mapCacheRef = useRef(null)
+  const keysRef = useRef(new Set())
+  const positionRef = useRef(getSpawnPoint())
+  const cameraRef = useRef({ x: 0, y: 0 })
+  const remoteRef = useRef(new Map())
+  const avatarCacheRef = useRef(new Map())
+  const avatarSourceRef = useRef(new Map())
+  const playerRef = useRef(player)
+  const localChatRef = useRef(localChat)
+  const safeModeRef = useRef(safeMode)
+  const lastSendRef = useRef(0)
+
+  playerRef.current = player
+  localChatRef.current = localChat
+  safeModeRef.current = safeMode
 
   useEffect(() => {
-    if (!joined) return
-    const down = (e) => {
-      const target = e.target
-      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA'].includes(target.tagName))) return
-      if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())) { e.preventDefault(); keys.current.add(e.key.toLowerCase()) }
+    const down = (event) => {
+      const key = event.key.toLowerCase()
+      if (isChatOpenRef.current) return
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+        event.preventDefault()
+        keysRef.current.add(key)
+      }
     }
-    const up = (e) => keys.current.delete(e.key.toLowerCase())
-    const blur = () => keys.current.clear()
+    const up = (event) => keysRef.current.delete(event.key.toLowerCase())
+    const blur = () => keysRef.current.clear()
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', blur)
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', blur) }
-  }, [joined])
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', blur)
+    }
+  }, [isChatOpenRef])
 
   useEffect(() => {
-    const map = remote.current
-    for (const p of players) {
-      const existing = map.get(p.id)
-      if (existing) Object.assign(existing, { ...p, targetX: p.targetX ?? p.x, targetY: p.targetY ?? p.y })
-      else map.set(p.id, { ...p, x: p.targetX ?? p.x, y: p.targetY ?? p.y, targetX: p.targetX ?? p.x, targetY: p.targetY ?? p.y })
+    const active = new Set()
+    const decode = async (id, source) => {
+      if (!source) { avatarCacheRef.current.delete(id); avatarSourceRef.current.delete(id); return }
+      if (avatarSourceRef.current.get(id) === source) return
+      avatarSourceRef.current.set(id, source)
+      const image = await decodeAvatar(source)
+      if (avatarSourceRef.current.get(id) === source) {
+        if (image) avatarCacheRef.current.set(id, image)
+        else avatarCacheRef.current.delete(id)
+      }
     }
-    for (const id of map.keys()) if (!players.some(p => p.id === id)) map.delete(id)
+    decode('__self__', player?.avatar)
+    for (const peer of players) {
+      active.add(peer.id)
+      decode(peer.id, peer.avatar)
+    }
+    for (const id of avatarSourceRef.current.keys()) {
+      if (id !== '__self__' && !active.has(id)) {
+        avatarSourceRef.current.delete(id)
+        avatarCacheRef.current.delete(id)
+      }
+    }
+  }, [player?.avatar, players])
+
+  useEffect(() => {
+    const map = remoteRef.current
+    for (const peer of players) {
+      const existing = map.get(peer.id)
+      if (existing) Object.assign(existing, peer, { targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
+      else map.set(peer.id, { ...peer, x: peer.targetX ?? peer.x, y: peer.targetY ?? peer.y, targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
+    }
+    for (const id of map.keys()) if (!players.some(peer => peer.id === id)) map.delete(id)
   }, [players])
 
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d', { alpha: false })
-    let raf, alive = true, previous = 0, waterTime = 0
+    let raf = 0, alive = true, previous = 0, elapsed = 0
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.6)
-      canvas.width = Math.floor(canvas.clientWidth * dpr)
-      canvas.height = Math.floor(canvas.clientHeight * dpr)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr))
+      canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr))
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
-    const observer = new ResizeObserver(resize); observer.observe(canvas)
-    const drawTree = (t, time) => {
-      ctx.save(); ctx.translate(t.x, t.y)
-      ctx.fillStyle = 'rgba(24,49,29,.2)'; ctx.beginPath(); ctx.ellipse(8, 13, t.r * 1.12, t.r * .75, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#795b3e'; ctx.fillRect(-4, -3, 8, 23)
-      const colors = ['#326a43','#3c784a','#2c6040']; ctx.fillStyle = colors[t.tone]
-      ctx.beginPath(); ctx.arc(0, -7 + Math.sin(time / 1000 + t.id) * 1.2, t.r, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(-t.r*.28, -t.r*.38, t.r*.48, 0, Math.PI*2); ctx.fill()
-      ctx.restore()
-    }
-    const drawPlayer = (p, isSelf, time) => {
-      ctx.save(); ctx.translate(p.x, p.y)
-      ctx.fillStyle = 'rgba(17,24,20,.22)'; ctx.beginPath(); ctx.ellipse(2, 11, 15, 7, 0, 0, Math.PI*2); ctx.fill()
-      ctx.fillStyle = '#92979b'; ctx.strokeStyle = '#454b50'; ctx.lineWidth = 2
-      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI*2); ctx.fill(); ctx.stroke()
-      ctx.fillStyle = '#fff'; ctx.font = '800 16px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1)
-      const label = `${p.name || 'Guest'}  •  ${p.region || 'GLOBAL'}  •  ${p.ping == null ? '--' : Math.round(p.ping) + 'ms'}`
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
+    if (!mapCacheRef.current) mapCacheRef.current = buildMapCache()
+    const mapCacheCanvas = mapCacheRef.current
+
+    const drawAvatar = (p, id, x, y) => {
+      const image = safeModeRef.current ? null : avatarCacheRef.current.get(id)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.fillStyle = 'rgba(24,34,29,.22)'
+      ctx.beginPath(); ctx.ellipse(2, 12, 18, 8, 0, 0, Math.PI * 2); ctx.fill()
+      if (image && image.complete && image.naturalWidth > 0) {
+        ctx.save()
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.clip()
+        ctx.drawImage(image, -15, -15, 30, 30)
+        ctx.restore()
+        ctx.strokeStyle = '#45514a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke()
+      } else {
+        ctx.fillStyle = '#92999c'; ctx.strokeStyle = '#4b5557'; ctx.lineWidth = 2
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+        ctx.fillStyle = '#fff'; ctx.font = '800 17px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1)
+      }
+      const ping = p.ping
+      const pingLabel = ping == null ? 'Solo' : Math.round(ping) + 'ms'
+      const label = (p.name || 'Guest') + '  •  ' + (p.region || 'GLOBAL') + '  •  ' + pingLabel
       ctx.font = '700 11px "DM Sans", sans-serif'
-      const width = ctx.measureText(label).width + 18
-      ctx.fillStyle = 'rgba(18,29,22,.82)'; ctx.beginPath(); ctx.roundRect(-width/2, -43, width, 21, 8); ctx.fill()
-      ctx.fillStyle = '#f4f5ef'; ctx.textAlign = 'center'; ctx.fillText(label, 0, -32)
-      ctx.fillStyle = pingColor(p.ping); ctx.beginPath(); ctx.arc(width/2 - 8, -32, 3, 0, Math.PI*2); ctx.fill()
-      if (p.chatText && p.chatExpiresAt > Date.now()) {
-        const alpha = clamp((p.chatExpiresAt - Date.now()) / 650, 0, 1)
+      const width = Math.min(250, ctx.measureText(label).width + 22)
+      ctx.fillStyle = 'rgba(26,39,31,.88)'
+      rounded(ctx, -width / 2, -46, width, 22, 8); ctx.fill()
+      ctx.fillStyle = '#f3f4ec'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText(label, 0, -35, width - 15)
+      ctx.fillStyle = pingColor(ping); ctx.beginPath(); ctx.arc(width / 2 - 8, -35, 3, 0, Math.PI * 2); ctx.fill()
+
+      const bubble = p.chatText && p.chatExpiresAt > Date.now() ? p.chatText : ''
+      if (bubble) {
+        const alpha = clamp((p.chatExpiresAt - Date.now()) / 700, 0, 1)
         ctx.globalAlpha = alpha
         ctx.font = '600 12px "DM Sans", sans-serif'
-        const words = p.chatText.slice(0, 60), bw = Math.min(190, ctx.measureText(words).width + 24)
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-bw/2, -70, bw, 25, 9); ctx.fill()
-        ctx.fillStyle = '#26332a'; ctx.fillText(words, 0, -57)
+        const text = bubble.length > 54 ? bubble.slice(0, 51) + '…' : bubble
+        const bw = Math.min(210, ctx.measureText(text).width + 24)
+        ctx.fillStyle = '#fffdf7'; rounded(ctx, -bw / 2, -77, bw, 25, 9); ctx.fill()
+        ctx.fillStyle = '#334137'; ctx.textAlign = 'center'; ctx.fillText(text, 0, -64, bw - 12)
       }
-      if (isSelf) { ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0,0,19,0,Math.PI*2); ctx.stroke() }
       ctx.restore()
     }
+
+    const drawWaves = (time) => {
+      ctx.strokeStyle = 'rgba(255,255,255,.48)'
+      ctx.lineWidth = 3
+      for (let i = 0; i < 68; i++) {
+        const shift = (i * 71 + time * 27) % 480
+        const along = (i * 137 + time * 13) % 4380 + 210
+        const pulse = Math.sin(time * 1.4 + i) * 7
+        // Four soft foam bands just outside the sand.
+        ctx.beginPath(); ctx.moveTo(along, 150 + shift * .12 + pulse); ctx.lineTo(along + 22, 153 + shift * .12 + pulse); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(along, 3448 - shift * .12 + pulse); ctx.lineTo(along + 22, 3451 - shift * .12 + pulse); ctx.stroke()
+        const sideY = 320 + ((i * 59 + time * 18) % 2950)
+        ctx.beginPath(); ctx.moveTo(148 + pulse, sideY); ctx.lineTo(151 + pulse, sideY + 18); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(4648 + pulse, sideY); ctx.lineTo(4651 + pulse, sideY + 18); ctx.stroke()
+      }
+    }
+
+    const drawFountain = (time) => {
+      ctx.save(); ctx.translate(FOUNTAIN.x, FOUNTAIN.y)
+      ctx.strokeStyle = 'rgba(225,248,239,.68)'; ctx.lineWidth = 3
+      for (let i = 0; i < 3; i++) {
+        const radius = 20 + ((time * 18 + i * 28) % 58)
+        ctx.globalAlpha = 1 - (radius - 20) / 58
+        ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+      ctx.fillStyle = '#dce9dd'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
+    }
+
+    const drawMinimap = (cam) => {
+      const mini = minimapRef.current
+      if (!mini) return
+      const mctx = mini.getContext('2d')
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      const width = mini.clientWidth, height = mini.clientHeight
+      if (mini.width !== Math.round(width * dpr) || mini.height !== Math.round(height * dpr)) {
+        mini.width = Math.round(width * dpr); mini.height = Math.round(height * dpr)
+      }
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      mctx.clearRect(0, 0, width, height)
+      mctx.fillStyle = '#3c7b8d'; mctx.fillRect(0, 0, width, height)
+      const sx = width / WORLD.width, sy = height / WORLD.height
+      mctx.fillStyle = '#d9bd83'; mctx.fillRect(5, 5, width - 10, height - 10)
+      mctx.fillStyle = '#8eaa7c'; mctx.fillRect(10, 10, width - 20, height - 30)
+      mctx.fillStyle = '#dfc38d'; mctx.fillRect(10, height - 27, width - 20, 17)
+      mctx.fillStyle = '#606d6e'
+      for (const road of ROADS) mctx.fillRect(road.x * sx, road.y * sy, road.w * sx, road.h * sy)
+      mctx.fillStyle = '#d8d3c1'; mctx.beginPath(); mctx.ellipse(PLAZA.x * sx, PLAZA.y * sy, PLAZA.rx * sx, PLAZA.ry * sy, 0, 0, Math.PI * 2); mctx.fill()
+      mctx.fillStyle = '#7d9a74'
+      for (const b of BUILDINGS) mctx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy)
+      const self = positionRef.current
+      mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(self.x * sx, self.y * sy, 3.2, 0, Math.PI * 2); mctx.fill()
+      mctx.strokeStyle = '#26382d'; mctx.lineWidth = 1.5; mctx.stroke()
+      mctx.fillStyle = '#e9a18c'
+      for (const peer of remoteRef.current.values()) { mctx.beginPath(); mctx.arc(peer.x * sx, peer.y * sy, 2.7, 0, Math.PI * 2); mctx.fill() }
+      mctx.strokeStyle = 'rgba(255,255,255,.75)'; mctx.lineWidth = 1
+      mctx.strokeRect(cam.x * sx, cam.y * sy, Math.min(width, canvas.clientWidth) * sx, Math.min(height, canvas.clientHeight) * sy)
+    }
+
     const draw = (now) => {
       if (!alive) return
-      const dt = Math.min((now - (previous || now)) / 1000, .04); previous = now; waterTime += dt
-      const w = canvas.clientWidth, h = canvas.clientHeight
+      const dt = Math.min((now - (previous || now)) / 1000, .04)
+      previous = now
+      elapsed += dt
+      const width = canvas.clientWidth, height = canvas.clientHeight
+      const pos = positionRef.current
       if (joined) {
-        const k = keys.current, dx = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0)
-        const dy = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0)
-        const mag = Math.hypot(dx, dy) || 1, speed = 205 * dt
-        const nx = position.current.x + dx / mag * speed, ny = position.current.y + dy / mag * speed
-        if (dx && isWalkable(nx, position.current.y)) position.current.x = nx
-        if (dy && isWalkable(position.current.x, ny)) position.current.y = ny
-        const targetX = clamp(position.current.x - w/2, 0, WORLD.width-w), targetY = clamp(position.current.y - h/2, 0, WORLD.height-h)
-        camera.current.x += (targetX-camera.current.x) * (1-Math.pow(.001,dt))
-        camera.current.y += (targetY-camera.current.y) * (1-Math.pow(.001,dt))
-        if (now - lastSend.current > 50) { lastSend.current = now; onMove(position.current.x, position.current.y) }
+        const keys = keysRef.current
+        const dx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0)
+        const dy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0)
+        if (dx || dy) {
+          const magnitude = Math.hypot(dx, dy)
+          const step = 220 * dt
+          const nextX = pos.x + dx / magnitude * step
+          const nextY = pos.y + dy / magnitude * step
+          if (dx && isWalkable(nextX, pos.y)) pos.x = nextX
+          if (dy && isWalkable(pos.x, nextY)) pos.y = nextY
+        }
       } else {
-        camera.current.x += (clamp(1200-w/2,0,WORLD.width-w)-camera.current.x)*.025
-        camera.current.y += (clamp(850-h/2,0,WORLD.height-h)-camera.current.y)*.025
+        pos.x = getSpawnPoint().x
+        pos.y = getSpawnPoint().y
       }
-      const cam = camera.current
-      ctx.fillStyle = '#78a96a'; ctx.fillRect(0,0,w,h)
-      ctx.save(); ctx.translate(-cam.x,-cam.y)
-      ctx.fillStyle = '#80b774'; ctx.fillRect(0,0,WORLD.width,WORLD.height)
-      // soft grass grain and wildflowers
-      for (let i=0;i<FLOWERS.length;i++) { const f=FLOWERS[i]; ctx.fillStyle=['rgba(242,232,190,.65)','rgba(255,255,255,.7)','rgba(242,190,195,.65)','rgba(255,214,130,.7)'][f.tone]; ctx.beginPath(); ctx.arc(f.x,f.y,f.s,0,Math.PI*2); ctx.fill() }
-      for (let i=0;i<ROCKS.length;i++) { const r=ROCKS[i]; ctx.fillStyle='#9b9a83'; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,Math.PI*2); ctx.fill() }
-      // looping garden path around the central plaza
-      ctx.strokeStyle='#c8b994'; ctx.lineWidth=74; ctx.lineCap='round'; ctx.beginPath(); ctx.ellipse(1200,880,440,340,-.04,0,Math.PI*2); ctx.stroke()
-      ctx.strokeStyle='#d9c9a5'; ctx.lineWidth=64; ctx.stroke()
-      ctx.fillStyle='#b9ad8d'; ctx.beginPath(); ctx.ellipse(1200,880,275,210,0,0,Math.PI*2); ctx.fill()
-      ctx.fillStyle='#c8b998'; ctx.beginPath(); ctx.ellipse(1200,880,260,195,0,0,Math.PI*2); ctx.fill()
-      // river with moving glints
-      ctx.fillStyle='#397f91'; ctx.beginPath(); ctx.moveTo(0,RIVER.centerY(0)-RIVER.halfWidth); for(let x=0;x<=WORLD.width;x+=18)ctx.lineTo(x,RIVER.centerY(x)-RIVER.halfWidth); for(let x=WORLD.width;x>=0;x-=18)ctx.lineTo(x,RIVER.centerY(x)+RIVER.halfWidth); ctx.closePath(); ctx.fill()
-      ctx.strokeStyle='rgba(163,225,220,.28)'; ctx.lineWidth=3
-      for(let i=0;i<20;i++){const x=(i*139+waterTime*24)%WORLD.width,y=RIVER.centerY(x)+Math.sin(waterTime*1.3+i)*28;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+25,y+2);ctx.stroke()}
-      for(const b of BRIDGES){const y=RIVER.centerY(b.x);ctx.fillStyle='#68482f';ctx.fillRect(b.x-b.width/2,y-112,b.width,224);ctx.fillStyle='#a8794c';ctx.fillRect(b.x-b.width/2+8,y-104,b.width-16,208);ctx.strokeStyle='#d4a36c';ctx.lineWidth=3;for(let x=b.x-b.width/2+12;x<b.x+b.width/2-5;x+=17){ctx.beginPath();ctx.moveTo(x,y-100);ctx.lineTo(x,y+100);ctx.stroke()}ctx.fillStyle='#68482f';ctx.fillRect(b.x-b.width/2,y-111,b.width,10);ctx.fillRect(b.x-b.width/2,y+101,b.width,10)}
-      // small plaza planting beds
-      for(let a=0;a<8;a++){const angle=a*Math.PI/4;const x=1200+Math.cos(angle)*335,y=880+Math.sin(angle)*250;ctx.fillStyle='#57804b';ctx.beginPath();ctx.ellipse(x,y,34,20,angle,0,Math.PI*2);ctx.fill()}
-      BENCHES.forEach(b=>{ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);ctx.fillStyle='#5a402d';ctx.fillRect(-23,-7,46,14);ctx.fillStyle='#a8784c';ctx.fillRect(-22,-5,44,10);ctx.fillStyle='#63472f';ctx.fillRect(-20,8,5,9);ctx.fillRect(15,8,5,9);ctx.restore()})
-      TREES.forEach(t=>drawTree(t,now))
-      // map boundary
-      ctx.strokeStyle='rgba(35,72,43,.6)';ctx.lineWidth=12;ctx.strokeRect(0,0,WORLD.width,WORLD.height)
-      const remotes=[...remote.current.values()].sort((a,b)=>a.y-b.y)
-      remotes.forEach(p=>{p.x+=(p.targetX-p.x)*.24;p.y+=(p.targetY-p.y)*.24;drawPlayer(p,false,now)})
-      if(joined) drawPlayer({x:position.current.x,y:position.current.y,name:player?.name||'You',region:player?.region||'ID',ping:0,chatText:player?.chatText||'',chatExpiresAt:player?.chatExpiresAt||0},true,now)
+      const cam = cameraRef.current
+      const targetX = clamp(pos.x - width / 2, 0, WORLD.width - width)
+      const targetY = clamp(pos.y - height / 2, 0, WORLD.height - height)
+      const smoothing = 1 - Math.pow(.001, dt)
+      cam.x += (targetX - cam.x) * smoothing
+      cam.y += (targetY - cam.y) * smoothing
+
+      // Draw only the camera viewport from the pre-rendered 4800x3600 static cache.
+      ctx.clearRect(0, 0, width, height)
+      const sourceX = clamp(cam.x, 0, WORLD.width - 1)
+      const sourceY = clamp(cam.y, 0, WORLD.height - 1)
+      const sourceW = Math.min(width, WORLD.width - sourceX)
+      const sourceH = Math.min(height, WORLD.height - sourceY)
+      ctx.drawImage(mapCacheCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW, sourceH)
+      ctx.save()
+      ctx.translate(-cam.x, -cam.y)
+      drawWaves(elapsed)
+      drawFountain(elapsed)
+
+      const left = cam.x - 90, right = cam.x + width + 90
+      const top = cam.y - 110, bottom = cam.y + height + 110
+      const local = playerRef.current || {}
+      const localBubble = localChatRef.current
+      const self = {
+        ...local, x: pos.x, y: pos.y,
+        chatText: localBubble?.expiresAt > Date.now() ? localBubble.text : '',
+        chatExpiresAt: localBubble?.expiresAt || 0
+      }
+      const visible = [...remoteRef.current.values()].filter(peer => peer.targetX >= left && peer.targetX <= right && peer.targetY >= top && peer.targetY <= bottom)
+      visible.sort((a, b) => a.y - b.y)
+      for (const peer of remoteRef.current.values()) {
+        peer.x += (peer.targetX - peer.x) * .24
+        peer.y += (peer.targetY - peer.y) * .24
+      }
+      for (const peer of visible) drawAvatar(peer, peer.id, peer.x, peer.y)
+      drawAvatar(self, '__self__', self.x, self.y)
       ctx.restore()
-      raf=requestAnimationFrame(draw)
+
+      drawMinimap(cam)
+      if (now - lastSendRef.current >= 50 && joined) {
+        lastSendRef.current = now
+        onMove(pos.x, pos.y)
+      }
+      raf = requestAnimationFrame(draw)
     }
-    raf=requestAnimationFrame(draw)
-    return()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect()}
-  }, [joined, onMove, player?.name, player?.region, player?.chatText, player?.chatExpiresAt])
-  return <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout garden map" />
+    raf = requestAnimationFrame(draw)
+    return () => {
+      alive = false
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [joined, onMove])
+
+  return <>
+    <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout coastal city map"/>
+    <div className="minimap-wrap"><div className="minimap-title">CITY MAP</div><canvas ref={minimapRef} className="minimap-canvas" aria-label="Minimap showing player locations"/></div>
+  </>
 }
