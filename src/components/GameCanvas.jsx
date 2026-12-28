@@ -71,12 +71,14 @@ export default function GameCanvas({joined,player,players,localChat,isChatOpenRe
       if(p.emote&&p.emoteUntil>Date.now()){ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(p.emote,0,-52-Math.abs(Math.sin(elapsed*9))*8)}
       if(p.jailed){ctx.strokeStyle='#a1a1aa';ctx.lineWidth=3;for(let i=-18;i<=18;i+=9){ctx.beginPath();ctx.moveTo(i,-23);ctx.lineTo(i,24);ctx.stroke()}ctx.strokeRect(-22,-23,44,47)}
       if(p.frozenUntil>Date.now()){ctx.fillStyle='rgba(125,211,252,.36)';ctx.fillRect(-22,-22,44,44);ctx.strokeStyle='#7dd3fc';ctx.strokeRect(-22,-22,44,44)}
-      const guest=privateProfile?(p.name||'GUEST'):p.name||'Guest'
-      const title=ghost?'?':guest+(p.region&& !privateProfile?'  '+flag(p.region):'')
-      ctx.font='700 11px sans-serif';const w=Math.min(210,ctx.measureText(title).width+22)
-      ctx.fillStyle=ghost?'rgba(48,18,78,.94)':admin?'rgba(46,36,19,.92)':'rgba(22,34,27,.88)';rounded(ctx,-w/2,-48,w,21,8);ctx.fill()
-      if(ghost||admin){ctx.strokeStyle=ghost?'#a855f7':'rgba(232,202,140,.65)';ctx.lineWidth=1;ctx.stroke()}
-      ctx.fillStyle=ghost?'#d8b4fe':admin?'#e8d19a':'#f3f4ec';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(title,0,-37,w-12)
+      if(!ghost){
+        const guest=privateProfile?(p.name||'GUEST'):p.name||'Guest'
+        const title=guest+(p.region&&!privateProfile?'  '+flag(p.region):'')
+        ctx.font='700 11px sans-serif';const w=Math.min(210,ctx.measureText(title).width+22)
+        ctx.fillStyle=admin?'rgba(46,36,19,.92)':'rgba(22,34,27,.88)';rounded(ctx,-w/2,-48,w,21,8);ctx.fill()
+        if(admin){ctx.strokeStyle='rgba(232,202,140,.65)';ctx.lineWidth=1;ctx.stroke()}
+        ctx.fillStyle=admin?'#e8d19a':'#f3f4ec';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(title,0,-37,w-12)
+      }
       const bubble=p.chatText&&p.chatExpiresAt>Date.now()?p.chatText:'';if(bubble){ctx.globalAlpha=clamp((p.chatExpiresAt-Date.now())/600,0,1);ctx.font='600 12px sans-serif';const text=bubble.length>48?bubble.slice(0,45)+'…':bubble;const bw=Math.min(205,ctx.measureText(text).width+22);ctx.fillStyle=ghost?'rgba(48,18,78,.96)':admin?'rgba(46,36,19,.96)':'#fffdf7';rounded(ctx,-bw/2,-78,bw,24,8);ctx.fill();if(ghost||admin){ctx.strokeStyle=ghost?'#a855f7':'#e8c982';ctx.stroke()}ctx.fillStyle=ghost?'#d8b4fe':admin?'#f3d68f':'#334137';ctx.textAlign='center';ctx.fillText(text,0,-66,bw-12)}
       ctx.restore()
     }
