@@ -45,7 +45,7 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
     p.name = String(data.name || 'Guest').slice(0, 16)
     p.region = String(data.region || 'GLOBAL').slice(0, 8)
     p.isAdmin = Boolean(data.isAdmin)
-    for (const key of ['emote', 'emoteUntil', 'jailed', 'frozenUntil', 'scale', 'grabbedBy']) if (data[key] !== undefined) p[key] = data[key]
+    for (const key of ['emote', 'emoteUntil', 'jailed', 'frozenUntil', 'scale', 'grabbedBy', 'fling']) if (data[key] !== undefined) p[key] = data[key]
     const x = Number(data.x), y = Number(data.y)
     if (Number.isFinite(x) && Number.isFinite(y)) { p.targetX = Math.max(0, Math.min(4800, x)); p.targetY = Math.max(0, Math.min(3600, y)) }
     if (typeof data.chatText === 'string') p.chatText = data.chatText.slice(0, 120)
