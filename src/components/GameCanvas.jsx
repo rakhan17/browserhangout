@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { WORLD, COAST, PLAZA, BUILDINGS, ALL_TREES, BENCHES, STREETLIGHTS, ROADS, FOUNTAIN, DOCK, isWalkable, getSpawnPoint } from '../utils/mapData'
+import { WORLD, COAST, PLAZA, BUILDINGS, INTERIOR_BUILDINGS, ALL_TREES, BENCHES, STREETLIGHTS, ROADS, FOUNTAIN, DOCK, isWalkable, getSpawnPoint } from '../utils/mapData'
 import { decodeAvatar } from '../utils/avatar'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
@@ -23,8 +23,21 @@ function drawBuilding(ctx, b) {
   rounded(ctx, b.x + 18, b.y + 21, b.w, b.h, 9); ctx.fill()
   ctx.fillStyle = b.color
   rounded(ctx, b.x, b.y, b.w, b.h, isHome ? 8 : 10); ctx.fill()
-  ctx.fillStyle = b.roof
-  rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, isHome ? 6 : 8); ctx.fill()
+  if (b.interior) {
+    ctx.fillStyle = '#b8895d'; ctx.fillRect(b.x + 9, b.y + 9, b.w - 18, b.h - 18)
+    ctx.strokeStyle = 'rgba(93,59,35,.35)'; ctx.lineWidth = 2
+    for (let yy = b.y + 18; yy < b.y + b.h - 12; yy += 18) { ctx.beginPath(); ctx.moveTo(b.x + 12, yy); ctx.lineTo(b.x + b.w - 12, yy); ctx.stroke() }
+    ctx.fillStyle = '#d8c7a5'; ctx.fillRect(b.x + 26, b.y + 28, 72, 48)
+    ctx.fillStyle = '#80644a'; ctx.fillRect(b.x + 31, b.y + 33, 62, 38)
+    ctx.fillStyle = '#e7d7ba'; ctx.fillRect(b.x + b.w - 88, b.y + 28, 56, 40)
+    ctx.fillStyle = '#70513a'; ctx.fillRect(b.x + b.w - 82, b.y + 34, 44, 28)
+    ctx.fillStyle = '#c7a0a0'; ctx.fillRect(b.x + b.w / 2 - 35, b.y + b.h - 62, 70, 42)
+    ctx.fillStyle = '#f0e2d2'; ctx.fillRect(b.x + b.w / 2 - 32, b.y + b.h - 59, 64, 12)
+    ctx.fillStyle = '#6d4b35'; ctx.fillRect(b.x + 116, b.y + 44, 8, 28); ctx.fillRect(b.x + 104, b.y + 48, 32, 6)
+  } else {
+    ctx.fillStyle = b.roof
+    rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, isHome ? 6 : 8); ctx.fill()
+  }
   if (isHome) {
     ctx.fillStyle = '#d9d0bb'
     ctx.fillRect(b.x + b.w / 2 - 22, b.y + b.h - 12, 44, 28)
@@ -49,6 +62,14 @@ function drawBuilding(ctx, b) {
     ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2
     ctx.strokeRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20)
   }
+  ctx.restore()
+}
+function drawInteriorRoof(ctx, b, alpha = 1) {
+  ctx.save(); ctx.globalAlpha = alpha
+  ctx.fillStyle = b.roof; rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, 7); ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 3; ctx.stroke()
+  ctx.fillStyle = '#e6d8bd'; ctx.fillRect(b.x + b.w / 2 - 24, b.y + b.h - 10, 48, 20)
+  ctx.fillStyle = '#5a4535'; ctx.fillRect(b.x + b.w / 2 - 18, b.y + b.h - 9, 36, 18)
   ctx.restore()
 }
 function drawTree(ctx, tree) {
@@ -180,7 +201,7 @@ function buildMapCache() {
   return cache
 }
 
-export default function GameCanvas({ joined, player, players, localChat, safeMode, isChatOpenRef, onMove }) {
+export default function GameCanvas({ joined, player, players, localChat, safeMode, isChatOpenRef, onMove, onSelectPlayer, onEmote }) {
   const canvasRef = useRef(null)
   const minimapRef = useRef(null)
   const mapCacheRef = useRef(null)
@@ -194,6 +215,8 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
   const localChatRef = useRef(localChat)
   const safeModeRef = useRef(safeMode)
   const lastSendRef = useRef(0)
+  const lastPositionRef = useRef({ x: NaN, y: NaN })
+  const particlesRef = useRef([])
 
   playerRef.current = player
   localChatRef.current = localChat
@@ -275,6 +298,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       const image = safeModeRef.current ? null : avatarCacheRef.current.get(id)
       ctx.save()
       ctx.translate(x, y)
+      ctx.scale(p.scale || 1, p.scale || 1)
       ctx.fillStyle = 'rgba(24,34,29,.22)'
       ctx.beginPath(); ctx.ellipse(2, 12, 18, 8, 0, 0, Math.PI * 2); ctx.fill()
       if (image && image.complete && image.naturalWidth > 0) {
@@ -288,17 +312,35 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
         ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
         ctx.fillStyle = '#fff'; ctx.font = '800 17px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1)
       }
-      const ping = p.ping
-      const pingLabel = ping == null ? (id === '__self__' && remoteRef.current.size === 0 ? 'Solo' : '—') : Math.round(ping) + 'ms'
-      const label = (p.name || 'Guest') + '  •  ' + (p.region || 'GLOBAL') + '  •  ' + pingLabel
+      const ping = id === '__self__' ? p.avgPing : p.ping
+      const pingLabel = ping == null ? (id === '__self__' ? 'ONLINE' : '—') : Math.round(ping) + 'ms'
+      const label = (p.name || 'Guest') + '   •   ' + (p.region || 'GLOBAL') + '   •   ' + pingLabel
       ctx.font = '700 11px "DM Sans", sans-serif'
       const width = Math.min(250, ctx.measureText(label).width + 22)
-      ctx.fillStyle = 'rgba(26,39,31,.88)'
-      rounded(ctx, -width / 2, -46, width, 22, 8); ctx.fill()
+      if (p.isAdmin) { ctx.shadowColor = '#facc15'; ctx.shadowBlur = 13; ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.5 }
+      ctx.fillStyle = p.isAdmin ? 'rgba(43,34,12,.94)' : 'rgba(26,39,31,.88)'
+      rounded(ctx, -width / 2, -46, width, 22, 8); ctx.fill(); if (p.isAdmin) ctx.stroke()
       ctx.fillStyle = '#f3f4ec'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       ctx.fillText(label, 0, -35, width - 15)
+      ctx.shadowBlur = 0
       ctx.fillStyle = pingColor(ping); ctx.beginPath(); ctx.arc(width / 2 - 8, -35, 3, 0, Math.PI * 2); ctx.fill()
 
+      if (p.isAdmin) {
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'
+        ctx.fillText('♛', 0, -59 + Math.sin(Date.now() / 350) * 2)
+        ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12
+        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(250,204,21,.72)'; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0
+      }
+      if (p.scale && p.scale !== 1) { /* scale is applied by the avatar transform below */ }
+      if (p.emote && p.emoteUntil > Date.now()) {
+        ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.emote, 0, -88 - Math.abs(Math.sin(Date.now() / 110)) * 8)
+      }
+      if (p.jailed) {
+        ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 3
+        for (let i = -18; i <= 18; i += 9) { ctx.beginPath(); ctx.moveTo(i, -22); ctx.lineTo(i, 23); ctx.stroke() }
+        ctx.strokeRect(-22, -22, 44, 45)
+      }
+      if (p.frozenUntil > Date.now()) { ctx.fillStyle = 'rgba(125,211,252,.38)'; ctx.fillRect(-21, -21, 42, 42); ctx.strokeStyle = '#7dd3fc'; ctx.strokeRect(-21, -21, 42, 42) }
       const bubble = p.chatText && p.chatExpiresAt > Date.now() ? p.chatText : ''
       if (bubble) {
         const alpha = clamp((p.chatExpiresAt - Date.now()) / 700, 0, 1)
@@ -306,8 +348,8 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
         ctx.font = '600 12px "DM Sans", sans-serif'
         const text = bubble.length > 54 ? bubble.slice(0, 51) + '…' : bubble
         const bw = Math.min(210, ctx.measureText(text).width + 24)
-        ctx.fillStyle = '#fffdf7'; rounded(ctx, -bw / 2, -77, bw, 25, 9); ctx.fill()
-        ctx.fillStyle = '#334137'; ctx.textAlign = 'center'; ctx.fillText(text, 0, -64, bw - 12)
+        ctx.fillStyle = p.isAdmin ? 'rgba(42,32,10,.96)' : '#fffdf7'; rounded(ctx, -bw / 2, -77, bw, 25, 9); ctx.fill(); if (p.isAdmin) { ctx.strokeStyle = '#facc15'; ctx.stroke() }
+        ctx.fillStyle = p.isAdmin ? '#facc15' : '#334137'; ctx.textAlign = 'center'; ctx.fillText(text, 0, -64, bw - 12)
       }
       ctx.restore()
     }
@@ -383,13 +425,14 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
         const keys = keysRef.current
         const dx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0)
         const dy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0)
+        const frozen = playerRef.current?.jailed || (playerRef.current?.frozenUntil || 0) > Date.now() || Boolean(playerRef.current?.grabbedBy)
         if (dx || dy) {
           const magnitude = Math.hypot(dx, dy)
-          const step = 220 * dt
+          const sprint = keys.has('shift')
+          const step = (sprint ? 330 : 220) * dt
           const nextX = pos.x + dx / magnitude * step
           const nextY = pos.y + dy / magnitude * step
-          if (dx && isWalkable(nextX, pos.y)) pos.x = nextX
-          if (dy && isWalkable(pos.x, nextY)) pos.y = nextY
+          if (!frozen) { if (dx && isWalkable(nextX, pos.y)) pos.x = nextX; if (dy && isWalkable(pos.x, nextY)) pos.y = nextY }
         }
       } else {
         pos.x = getSpawnPoint().x
@@ -401,16 +444,17 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       const smoothing = 1 - Math.pow(.001, dt)
       cam.x += (targetX - cam.x) * smoothing
       cam.y += (targetY - cam.y) * smoothing
+      const camX = Math.round(cam.x), camY = Math.round(cam.y)
 
       // Draw only the camera viewport from the pre-rendered 4800x3600 static cache.
       ctx.clearRect(0, 0, width, height)
-      const sourceX = clamp(cam.x, 0, WORLD.width - 1)
-      const sourceY = clamp(cam.y, 0, WORLD.height - 1)
+      const sourceX = clamp(camX, 0, WORLD.width - 1)
+      const sourceY = clamp(camY, 0, WORLD.height - 1)
       const sourceW = Math.min(width, WORLD.width - sourceX)
       const sourceH = Math.min(height, WORLD.height - sourceY)
       ctx.drawImage(mapCacheCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW, sourceH)
       ctx.save()
-      ctx.translate(-cam.x, -cam.y)
+      ctx.translate(-camX, -camY)
       drawWaves(elapsed)
       drawFountain(elapsed)
 
@@ -426,17 +470,30 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       const visible = [...remoteRef.current.values()].filter(peer => peer.targetX >= left && peer.targetX <= right && peer.targetY >= top && peer.targetY <= bottom)
       visible.sort((a, b) => a.y - b.y)
       for (const peer of remoteRef.current.values()) {
-        peer.x += (peer.targetX - peer.x) * .24
-        peer.y += (peer.targetY - peer.y) * .24
+        peer.x += (peer.targetX - peer.x) * .2
+        peer.y += (peer.targetY - peer.y) * .2
       }
       for (const peer of visible) drawAvatar(peer, peer.id, peer.x, peer.y)
       drawAvatar(self, '__self__', self.x, self.y)
+      for (const b of INTERIOR_BUILDINGS) {
+        const inHouse = pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h
+        const nearbyPeer = [...remoteRef.current.values()].some(p => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h)
+        drawInteriorRoof(ctx, b, inHouse || nearbyPeer ? .1 : 1)
+      }
+      if (Math.hypot(pos.x - FOUNTAIN.x, pos.y - FOUNTAIN.y) < 150 || (pos.x > DOCK.x && pos.x < DOCK.x + DOCK.w && pos.y > DOCK.y && pos.y < DOCK.y + DOCK.h)) {
+        if (Math.random() < .22) particlesRef.current.push({ x: pos.x + (Math.random() - .5) * 24, y: pos.y + 12, life: .55, kind: 'splash' })
+      }
+      if (Math.random() < .12 && keysRef.current.has('shift')) particlesRef.current.push({ x: pos.x, y: pos.y + 12, life: .45, kind: 'dust' })
+      particlesRef.current = particlesRef.current.filter(p => p.life > 0)
+      for (const p of particlesRef.current) { p.life -= dt; ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.kind === 'splash' ? '#bcecf0' : '#d6c6a3'; ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'splash' ? 3 : 4, 0, Math.PI * 2); ctx.fill() }
+      ctx.globalAlpha = 1
       ctx.restore()
 
       drawMinimap(cam)
-      if (now - lastSendRef.current >= 50 && joined) {
+      if (now - lastSendRef.current >= 60 && joined) {
         lastSendRef.current = now
-        onMove(pos.x, pos.y)
+        const moving = keysRef.current.size > 0
+        onMove(pos.x, pos.y, moving)
       }
       raf = requestAnimationFrame(draw)
     }
@@ -447,6 +504,29 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       observer.disconnect()
     }
   }, [joined, onMove])
+
+  useEffect(() => {
+    const down = event => {
+      const key = event.key.toLowerCase()
+      if (isChatOpenRef.current) return
+      const emotes = { '1': '👋', '2': '❤️', '3': '😂', '4': '🔥', '5': '😭' }
+      if (emotes[key]) { onEmote?.(emotes[key]); return }
+      if (key === 'shift') keysRef.current.add('shift')
+    }
+    const up = event => keysRef.current.delete(event.key.toLowerCase())
+    const click = event => {
+      if (!playerRef.current?.isAdmin) return
+      const rect = canvasRef.current.getBoundingClientRect()
+      const x = event.clientX - rect.left + cameraRef.current.x
+      const y = event.clientY - rect.top + cameraRef.current.y
+      let nearest = null, best = 32
+      for (const p of remoteRef.current.values()) { const d = Math.hypot(p.x - x, p.y - y); if (d < best) { best = d; nearest = p } }
+      if (nearest) onSelectPlayer?.({ id: nearest.id, name: nearest.name })
+    }
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up)
+    canvasRef.current?.addEventListener('pointerdown', click)
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); canvasRef.current?.removeEventListener('pointerdown', click) }
+  }, [isChatOpenRef, onEmote, onSelectPlayer])
 
   return <>
     <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout coastal city map"/>
