@@ -132,7 +132,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
     if (!clean) return
     local.chatText = clean.slice(0, 120)
     local.chatExpiresAt = Date.now() + 6000
-    stateAction.send({ ...local, avatar: undefined })
+    stateAction.send(stateSnapshot())
     chatAction.send({ name: local.name, region, text: clean, at: Date.now() })
   }
   const updateAvatar = (nextAvatar) => {
@@ -142,7 +142,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
     emit()
   }
 
-  const heartbeatTimer = setInterval(() => stateAction.send({ ...local, avatar: undefined }), 3000)
+  const heartbeatTimer = setInterval(() => stateAction.send(stateSnapshot()), 3000)
   const pingTimer = setInterval(() => {
     for (const peerId of peers.keys()) {
       const t = performance.now()
