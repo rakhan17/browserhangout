@@ -113,7 +113,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
     localId = peerId || userId
     local.id = localId
     onLocalId(localId)
-    onStatus('connected')
+    onStatus(peers.size ? 'connected' : 'solo')
     emit()
   }).catch(() => onStatus('connecting'))
 
