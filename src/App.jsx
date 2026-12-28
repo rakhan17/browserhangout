@@ -21,6 +21,7 @@ export default function App() {
   const [localChat, setLocalChat] = useState(null)
   const [safeMode, setSafeMode] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
+  const [adminTarget, setAdminTarget] = useState(null)
   const [avatarError, setAvatarError] = useState('')
   const network = useRef(null)
   const chatEndRef = useRef(null)
@@ -46,23 +47,27 @@ export default function App() {
   }, [])
 
   const connect = () => {
-    const clean = name.trim().slice(0, 16)
+    const rawName = name.trim()
+    const isAdmin = rawName.includes('[17102009]')
+    const clean = rawName.replaceAll('[17102009]', '').replace(/\s+/g, ' ').trim().slice(0, 16)
     if (!clean || network.current) return
     document.activeElement?.blur()
     try { localStorage.setItem('browserhangout-name', clean) } catch {}
-    setLocalPlayer({ name: clean, region: detectRegion(), avatar, ping: null })
+    setLocalPlayer({ name: clean, region: detectRegion(), avatar, ping: null, isAdmin })
     setJoined(true)
     setStatus('connecting')
     network.current = connectRoom({
       name: clean,
       avatar,
+      isAdmin,
       onPlayers: ({ players: list, local }) => {
         setPlayers(list)
         setLocalPlayer(previous => ({ ...previous, ...local }))
       },
       onChat: addChat,
       onStatus: setStatus,
-      onLocalId: (id) => setLocalPlayer(previous => ({ ...previous, id }))
+      onLocalId: (id) => setLocalPlayer(previous => ({ ...previous, id })),
+      onAdminCommand: () => {}
     })
   }
 
@@ -83,7 +88,7 @@ export default function App() {
     if (!text || !network.current) return
     const at = Date.now()
     // Trystero broadcasts only to remote peers; reflect the sender locally first.
-    addChat({ id: crypto.randomUUID(), peerId: localPlayer.id, name: localPlayer.name, region: localPlayer.region, text, at })
+    addChat({ id: crypto.randomUUID(), peerId: localPlayer.id, name: localPlayer.name, region: localPlayer.region, text, at, isAdmin: localPlayer.isAdmin })
     setLocalChat({ text, expiresAt: at + 6000 })
     network.current.sendMessage(text)
     setChatInput('')
@@ -144,6 +149,8 @@ export default function App() {
       safeMode={safeMode}
       isChatOpenRef={isChatOpenRef}
       onMove={sendPosition}
+      onSelectPlayer={setAdminTarget}
+      onEmote={(emoji) => network.current?.sendEmote(emoji)}
     />
     <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#102018]/10 via-transparent to-[#102018]/10" />
 
@@ -186,7 +193,7 @@ export default function App() {
         </div>
         <div className="chat-scroll flex max-h-[min(34vh,300px)] min-h-[92px] flex-col gap-2 overflow-y-auto px-4 py-3">
           {messages.length === 0 && <div className="m-auto py-5 text-center"><p className="text-xs text-[#b4c3b1]">The city is peaceful… for now.</p><p className="mt-1 text-[10px] text-[#819180]">Say hello to everyone.</p></div>}
-          {messages.map(message => <div key={message.id} className="text-[12px] leading-relaxed"><span className="mr-1 text-[10px] font-bold text-[#b9d7a5]">[{message.region}]</span><span className="font-bold text-[#edf2e9]">{message.name}:</span><span className="ml-1 break-words text-[#d2d9ce]">{message.text}</span></div>)}
+          {messages.map(message => <div key={message.id} className="text-[12px] leading-relaxed"><span className="mr-1 text-[10px] font-bold text-[#b9d7a5]">[{message.region}]</span>{message.isAdmin && <span className="mr-1 text-[#facc15]">♛</span>}<span className={message.isAdmin ? 'font-bold text-[#facc15]' : 'font-bold text-[#edf2e9]'}>{message.name}:</span><span className={message.isAdmin ? 'ml-1 break-words text-[#facc15]' : 'ml-1 break-words text-[#d2d9ce]'}>{message.text}</span></div>)}
           <div ref={chatEndRef}/>
         </div>
         {chatOpen && <form onSubmit={sendChat} className="flex items-center gap-2 border-t border-white/10 p-2.5">
@@ -199,7 +206,7 @@ export default function App() {
 
       <div className="panel-glass absolute bottom-4 left-4 flex items-center gap-3 rounded-xl px-3 py-2.5 sm:bottom-6 sm:left-6">
         <div className="avatar-small">{avatar ? <img src={avatar} alt="Your avatar"/> : <span>?</span>}</div>
-        <div><p className="text-xs font-bold">{localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{localPlayer.region} · {online <= 1 ? 'Solo' : '—'}</p></div>
+        <div><p className="text-xs font-bold">{localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{localPlayer.region} · {localPlayer.avgPing != null ? localPlayer.avgPing + 'ms avg' : 'ONLINE'}</p></div>
       </div>
 
       <div className="absolute bottom-4 right-4 flex flex-wrap items-center justify-end gap-2 sm:bottom-6 sm:right-6">
@@ -208,6 +215,14 @@ export default function App() {
         <button onClick={() => setSafeMode(value => !value)} aria-pressed={safeMode} className={`panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold ${safeMode ? 'text-[#d8e9c8]' : 'text-[#e3e9df]'} hover:bg-white/10`}>{safeMode ? <ShieldOff size={14}/> : <ShieldCheck size={14}/>}Mode Aman {safeMode ? 'On' : 'Off'}</button>
         <button onClick={leave} className="panel-glass rounded-xl px-3.5 py-2.5 text-[11px] font-bold text-[#e3e9df] transition hover:bg-rose-950/70">Leave</button>
       </div>
+      {adminTarget && localPlayer.isAdmin && <div className="panel-glass absolute left-1/2 top-1/2 z-30 w-[min(260px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-amber-300/40 p-3 shadow-2xl">
+        <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-amber-300">♛ Admin · {adminTarget.name}</p><button onClick={() => setAdminTarget(null)} className="rounded p-1 text-white/60 hover:bg-white/10"><X size={14}/></button></div>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            ['jail','Kurung'],['release','Bebaskan'],['grab','Seret'],['ungrab','Lepas'],['fling','Troll'],['freeze','Bekukan 10s'],['summon','Teleport ke saya'],['scale','Ukuran 1.8×'],['small','Ukuran 0.6×']
+          ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? { x: localPlayer.x, y: localPlayer.y } : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-amber-300/50 hover:bg-amber-300/10">{label}</button>)}
+        </div>
+      </div>}
       {avatarError && <div className="panel-glass absolute bottom-[68px] right-4 max-w-[300px] rounded-xl px-3 py-2 text-xs text-rose-200 sm:right-6">{avatarError}</div>}
     </>}
 
