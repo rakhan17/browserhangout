@@ -131,15 +131,16 @@ export default function App() {
     setSafeMode(next)
     const profile = next
       ? { name: 'GUEST#' + Math.floor(1000 + Math.random() * 9000), region: '', avatar: '', safeMode: true }
-      : { name: originalName.current, region: detectRegion(), avatar: originalAvatar.current, safeMode: false }
+      : { name: originalName.current, region: detectRegion(), avatar: ghostMode ? '' : originalAvatar.current, safeMode: false }
     setLocalPlayer(previous => ({ ...previous, ...profile }))
     network.current?.updateProfile(profile)
   }
   const toggleGhostMode = () => {
     const next = !ghostMode
     setGhostMode(next)
-    setLocalPlayer(previous => ({ ...previous, ghostMode: next }))
-    network.current?.updateProfile({ ghostMode: next })
+    const profile = { ghostMode: next, avatar: next || safeMode ? '' : originalAvatar.current }
+    setLocalPlayer(previous => ({ ...previous, ...profile }))
+    network.current?.updateProfile(profile)
   }
   const applySelfScale = () => {
     const scale = Number(selfScale)
