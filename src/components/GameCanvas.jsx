@@ -1,574 +1,127 @@
-import { useEffect, useRef } from 'react'
-import { WORLD, COAST, PLAZA, BUILDINGS, INTERIOR_BUILDINGS, ALL_TREES, BENCHES, STREETLIGHTS, ROADS, FOUNTAIN, DOCK, isWalkable, getSpawnPoint } from '../utils/mapData'
+import { useEffect,useRef } from 'react'
+import { WORLD,PLAZA,FOUNTAIN,WATERFALL,ALL_TREES,BENCHES,isWalkable,getSpawnPoint } from '../utils/mapData'
 import { decodeAvatar } from '../utils/avatar'
 
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
-const pingColor = (ping) => ping == null ? '#b7beb8' : ping < 80 ? '#79c98d' : ping <= 180 ? '#e5c56b' : '#e68178'
-
-function rounded(ctx, x, y, w, h, r) {
-  ctx.beginPath()
-  ctx.roundRect(x, y, w, h, r)
-}
-function drawBuilding(ctx, b) {
-  const isHome = b.kind === 'home' || b.kind === 'cafe'
-  ctx.save()
-  if (isHome) {
-    ctx.fillStyle = '#7e9a70'
-    rounded(ctx, b.x - 26, b.y - 24, b.w + 52, b.h + 48, 12); ctx.fill()
-    ctx.strokeStyle = 'rgba(241,239,215,.7)'; ctx.lineWidth = 4; ctx.setLineDash([10, 7])
-    rounded(ctx, b.x - 18, b.y - 17, b.w + 36, b.h + 34, 9); ctx.stroke(); ctx.setLineDash([])
-    ctx.fillStyle = '#d2c9a9'; ctx.fillRect(b.x + b.w / 2 - 30, b.y + b.h, 60, 24)
-  }
-  ctx.fillStyle = 'rgba(32,43,40,.22)'
-  rounded(ctx, b.x + 18, b.y + 21, b.w, b.h, 9); ctx.fill()
-  ctx.fillStyle = b.color
-  rounded(ctx, b.x, b.y, b.w, b.h, isHome ? 8 : 10); ctx.fill()
-  if (b.interior) {
-    ctx.fillStyle = '#b8895d'; ctx.fillRect(b.x + 9, b.y + 9, b.w - 18, b.h - 18)
-    ctx.strokeStyle = 'rgba(93,59,35,.35)'; ctx.lineWidth = 2
-    for (let yy = b.y + 18; yy < b.y + b.h - 12; yy += 18) { ctx.beginPath(); ctx.moveTo(b.x + 12, yy); ctx.lineTo(b.x + b.w - 12, yy); ctx.stroke() }
-    ctx.fillStyle = '#d8c7a5'; ctx.fillRect(b.x + 26, b.y + 28, 72, 48)
-    ctx.fillStyle = '#80644a'; ctx.fillRect(b.x + 31, b.y + 33, 62, 38)
-    ctx.fillStyle = '#e7d7ba'; ctx.fillRect(b.x + b.w - 88, b.y + 28, 56, 40)
-    ctx.fillStyle = '#70513a'; ctx.fillRect(b.x + b.w - 82, b.y + 34, 44, 28)
-    ctx.fillStyle = '#c7a0a0'; ctx.fillRect(b.x + b.w / 2 - 35, b.y + b.h - 62, 70, 42)
-    ctx.fillStyle = '#f0e2d2'; ctx.fillRect(b.x + b.w / 2 - 32, b.y + b.h - 59, 64, 12)
-    ctx.fillStyle = '#6d4b35'; ctx.fillRect(b.x + 116, b.y + 44, 8, 28); ctx.fillRect(b.x + 104, b.y + 48, 32, 6)
-    ctx.fillStyle = '#80664d'; ctx.fillRect(b.x + 42, b.y + 94, 13, 13); ctx.fillRect(b.x + 78, b.y + 94, 13, 13); ctx.fillRect(b.x + 170, b.y + 96, 13, 13); ctx.fillRect(b.x + 204, b.y + 96, 13, 13)
-    if (b.kind === 'cafe') { ctx.fillStyle = '#f2e5c9'; ctx.fillRect(b.x + 100, b.y + 18, 30, 12); ctx.fillStyle = '#8c5c43'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('CAFE', b.x + 115, b.y + 27) }
-  } else {
-    ctx.fillStyle = b.roof
-    rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, isHome ? 6 : 8); ctx.fill()
-  }
-  if (isHome) {
-    ctx.fillStyle = '#d9d0bb'
-    ctx.fillRect(b.x + b.w / 2 - 22, b.y + b.h - 12, 44, 28)
-    ctx.fillStyle = '#e8e0ca'; ctx.fillRect(b.x + 20, b.y + 23, 34, 26)
-    ctx.fillStyle = 'rgba(235,242,224,.6)'
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(b.x + 24 + i * 10, b.y + b.h + 8, 3, 0, Math.PI * 2); ctx.fill() }
-  } else {
-    // Rooftop mechanical core and skylights.
-    ctx.fillStyle = 'rgba(233,239,229,.22)'
-    for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
-      ctx.fillRect(b.x + 24 + col * 34, b.y + 26 + row * 34, 22, 20)
-    }
-    ctx.fillStyle = '#56696b'
-    ctx.fillRect(b.x + b.w - 72, b.y + 22, 44, 34)
-    ctx.fillStyle = '#a8b4ac'
-    ctx.fillRect(b.x + b.w - 66, b.y + 28, 32, 22)
-    if (b.floors >= 6) {
-      ctx.strokeStyle = 'rgba(239,239,219,.7)'; ctx.lineWidth = 3
-      ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + b.h / 2, 30, 0, Math.PI * 2); ctx.stroke()
-      ctx.fillStyle = 'rgba(245,245,224,.75)'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('H', b.x + b.w / 2, b.y + b.h / 2 + 4)
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2
-    ctx.strokeRect(b.x + 10, b.y + 10, b.w - 20, b.h - 20)
-  }
-  ctx.restore()
-}
-function drawInteriorRoof(ctx, b, alpha = 1) {
-  ctx.save(); ctx.globalAlpha = alpha
-  ctx.fillStyle = b.roof; rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, 7); ctx.fill()
-  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 3; ctx.stroke()
-  ctx.fillStyle = '#e6d8bd'; ctx.fillRect(b.x + b.w / 2 - 24, b.y + b.h - 10, 48, 20)
-  ctx.fillStyle = '#5a4535'; ctx.fillRect(b.x + b.w / 2 - 18, b.y + b.h - 9, 36, 18)
-  ctx.restore()
-}
-function drawTree(ctx, tree) {
-  ctx.save(); ctx.translate(tree.x, tree.y)
-  ctx.fillStyle = 'rgba(36,53,39,.2)'; ctx.beginPath(); ctx.ellipse(10, 15, tree.r * 1.12, tree.r * .82, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#81694b'; ctx.fillRect(-5, -3, 10, 28)
-  ctx.fillStyle = '#426f4e'; ctx.beginPath(); ctx.arc(0, -7, tree.r, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#57865c'; ctx.beginPath(); ctx.arc(-tree.r * .25, -tree.r * .3, tree.r * .58, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = 'rgba(239,244,215,.1)'; ctx.beginPath(); ctx.arc(-tree.r * .34, -tree.r * .43, tree.r * .25, 0, Math.PI * 2); ctx.fill()
-  ctx.restore()
-}
-function buildMapCache() {
-  const cache = document.createElement('canvas')
-  cache.width = WORLD.width
-  cache.height = WORLD.height
-  const ctx = cache.getContext('2d', { alpha: false })
-  const sea = ctx.createLinearGradient(0, 0, WORLD.width, WORLD.height)
-  sea.addColorStop(0, '#4f91a4'); sea.addColorStop(.55, '#397d94'); sea.addColorStop(1, '#285f79')
-  ctx.fillStyle = sea; ctx.fillRect(0, 0, WORLD.width, WORLD.height)
-
-  // Island and the continuous golden shoreline.
-  ctx.fillStyle = '#d7b77b'; rounded(ctx, 145, 145, 4510, 3310, 170); ctx.fill()
-  ctx.fillStyle = '#8bab79'; rounded(ctx, 305, 305, 4190, 2990, 112); ctx.fill()
-  ctx.fillStyle = '#91ad7e'; ctx.fillRect(320, 320, 4160, 2480)
-  // Southern beach is intentionally broad and unobstructed.
-  ctx.fillStyle = '#dfc38d'; ctx.fillRect(320, 2780, 4160, 510)
-  ctx.fillStyle = 'rgba(255,246,214,.35)'
-  for (let i = 0; i < 110; i++) {
-    const x = 350 + ((i * 173) % 4100), y = 2810 + ((i * 97) % 450)
-    ctx.beginPath(); ctx.ellipse(x, y, 8 + (i % 4) * 3, 2, (i % 5) * .2, 0, Math.PI * 2); ctx.fill()
-  }
-
-  // Soft lawn texture and small flower clusters, kept away from roads/building footprints.
-  for (let i = 0; i < 620; i++) {
-    const x = 360 + (i * 137) % 4070, y = 360 + (i * 83) % 2350
-    const onRoad = ROADS.some(r => x > r.x - 20 && x < r.x + r.w + 20 && y > r.y - 20 && y < r.y + r.h + 20)
-    const onBuilding = BUILDINGS.some(b => x > b.x - 25 && x < b.x + b.w + 25 && y > b.y - 25 && y < b.y + b.h + 25)
-    if (onRoad || onBuilding) continue
-    ctx.fillStyle = i % 3 ? 'rgba(225,239,195,.12)' : 'rgba(57,104,64,.13)'
-    ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.fill()
-    if (i % 29 === 0) {
-      ctx.fillStyle = ['#f0d9a0', '#e7b7a9', '#e9e5cf'][i % 3]
-      ctx.beginPath(); ctx.arc(x + 4, y - 3, 2.2, 0, Math.PI * 2); ctx.fill()
-    }
-  }
-  // Residential parking bays beside the upper neighbourhood street.
-  ctx.strokeStyle = 'rgba(244,240,218,.62)'; ctx.lineWidth = 3
-  for (let x = 3300; x < 4260; x += 48) {
-    ctx.beginPath(); ctx.moveTo(x, 630); ctx.lineTo(x, 660); ctx.stroke()
-  }
-  ctx.beginPath(); ctx.moveTo(3290, 630); ctx.lineTo(4270, 630); ctx.stroke()
-
-  // Residential garden plots and clean road grid.
-  for (const b of BUILDINGS.filter(item => item.kind === 'home')) drawBuilding(ctx, b)
-  for (const road of ROADS) {
-    ctx.fillStyle = '#c2c3b5'
-    rounded(ctx, road.x - 17, road.y - 17, road.w + 34, road.h + 34, 12); ctx.fill()
-    ctx.fillStyle = '#626c6d'
-    rounded(ctx, road.x, road.y, road.w, road.h, 8); ctx.fill()
-    ctx.strokeStyle = 'rgba(246,244,225,.8)'; ctx.lineWidth = 4; ctx.setLineDash([26, 24])
-    ctx.beginPath()
-    if (road.w > road.h) { ctx.moveTo(road.x + 12, road.y + road.h / 2); ctx.lineTo(road.x + road.w - 12, road.y + road.h / 2) }
-    else { ctx.moveTo(road.x + road.w / 2, road.y + 12); ctx.lineTo(road.x + road.w / 2, road.y + road.h - 12) }
-    ctx.stroke(); ctx.setLineDash([])
-  }
-  // Downtown buildings, set back from sidewalks.
-  for (const b of BUILDINGS.filter(item => item.kind === 'tower')) drawBuilding(ctx, b)
-
-  // Zebra crossings at the principal intersections.
-  const crossings = [
-    [1950, 700, 112, 90, 'h'], [1950, 1260, 112, 90, 'h'],
-    [1950, 1880, 112, 90, 'h'], [3000, 680, 126, 90, 'h'],
-    [3000, 1040, 126, 90, 'h'], [3000, 1400, 126, 90, 'h'],
-    [3000, 1760, 126, 90, 'h'], [3000, 2120, 126, 90, 'h']
-  ]
-  ctx.fillStyle = 'rgba(245,244,228,.82)'
-  for (const [x, y, w, h] of crossings) {
-    for (let i = 0; i < 6; i++) {
-      if (w < h) ctx.fillRect(x - 5, y + i * 14, w + 10, 7)
-      else ctx.fillRect(x + i * 14, y - 5, 7, h + 10)
-    }
-  }
-
-  // Central civic plaza with pale stone rings and diagonal paths.
-  ctx.fillStyle = '#c9c5b0'; ctx.beginPath(); ctx.ellipse(PLAZA.x, PLAZA.y, 445, 370, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#ded9c6'; ctx.beginPath(); ctx.ellipse(PLAZA.x, PLAZA.y, 420, 346, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.strokeStyle = '#b4ad96'; ctx.lineWidth = 5
-  ctx.beginPath(); ctx.ellipse(PLAZA.x, PLAZA.y, 360, 295, 0, 0, Math.PI * 2); ctx.stroke()
-  ctx.strokeStyle = '#bdb69f'; ctx.lineWidth = 22; ctx.lineCap = 'round'
-  ctx.beginPath(); ctx.moveTo(PLAZA.x - 290, PLAZA.y - 240); ctx.lineTo(PLAZA.x + 290, PLAZA.y + 240); ctx.stroke()
-  ctx.beginPath(); ctx.moveTo(PLAZA.x + 290, PLAZA.y - 240); ctx.lineTo(PLAZA.x - 290, PLAZA.y + 240); ctx.stroke()
-  ctx.fillStyle = '#91a97c'
-  for (const tree of ALL_TREES.filter(t => t.y > 1300 && t.y < 2200 && t.x > 1850 && t.x < 3000)) {
-    ctx.beginPath(); ctx.arc(tree.x, tree.y, 47, 0, Math.PI * 2); ctx.fill()
-  }
-  for (const bench of BENCHES) {
-    ctx.save(); ctx.translate(bench.x, bench.y); ctx.rotate(bench.a)
-    ctx.fillStyle = '#70553c'; ctx.fillRect(-28, -9, 56, 18)
-    ctx.fillStyle = '#b4875d'; ctx.fillRect(-26, -7, 52, 12)
-    ctx.fillStyle = '#584633'; ctx.fillRect(-22, 10, 6, 12); ctx.fillRect(16, 10, 6, 12)
-    ctx.restore()
-  }
-  // Fountain basin; water and jets are animated in the frame loop.
-  ctx.fillStyle = '#a8b5a9'; ctx.beginPath(); ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r + 15, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#6b9eaa'; ctx.beginPath(); ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#e2dfcf'; ctx.beginPath(); ctx.arc(FOUNTAIN.x, FOUNTAIN.y, 13, 0, Math.PI * 2); ctx.fill()
-
-  // Palm silhouettes and tidy beach parasols.
-  for (const palm of ALL_TREES.filter(t => t.y > 2780)) {
-    ctx.save(); ctx.translate(palm.x, palm.y)
-    ctx.fillStyle = '#8a704c'; ctx.fillRect(-5, -5, 10, 35)
-    ctx.strokeStyle = '#4c7854'; ctx.lineWidth = 8
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(Math.cos(a) * 18, Math.sin(a) * 15 - 15, Math.cos(a) * 43, Math.sin(a) * 31 - 14); ctx.stroke()
-    }
-    ctx.restore()
-  }
-  const umbrellas = [[700, 2910], [1120, 3160], [1540, 2900], [2050, 3160], [2520, 2910], [2960, 3160], [3410, 2910], [4200, 3150]]
-  const umbrellaColors = ['#c77e68', '#d9bd76', '#6e9290', '#b77d82']
-  umbrellas.forEach(([x, y], i) => {
-    ctx.fillStyle = '#8d7656'; ctx.fillRect(x - 2, y, 4, 36)
-    ctx.fillStyle = umbrellaColors[i % umbrellaColors.length]
-    ctx.beginPath(); ctx.moveTo(x - 28, y); ctx.quadraticCurveTo(x, y - 34, x + 28, y); ctx.closePath(); ctx.fill()
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 25); ctx.lineTo(x, y); ctx.stroke()
-  })
-
-  // Wooden pier reaches into the sea; the collision system keeps players on its deck.
-  ctx.fillStyle = 'rgba(28,43,42,.24)'; ctx.fillRect(DOCK.x + 12, DOCK.y + 14, DOCK.w, DOCK.h)
-  ctx.fillStyle = '#76583c'; ctx.fillRect(DOCK.x, DOCK.y, DOCK.w, DOCK.h)
-  ctx.fillStyle = '#b18459'; ctx.fillRect(DOCK.x + 9, DOCK.y, DOCK.w - 18, DOCK.h)
-  ctx.strokeStyle = '#d5ad7d'; ctx.lineWidth = 3
-  for (let y = DOCK.y + 8; y < DOCK.y + DOCK.h; y += 20) { ctx.beginPath(); ctx.moveTo(DOCK.x + 10, y); ctx.lineTo(DOCK.x + DOCK.w - 10, y); ctx.stroke() }
-  ctx.fillStyle = '#6d5038'
-  for (let y = DOCK.y + 18; y < DOCK.y + DOCK.h; y += 80) { ctx.fillRect(DOCK.x - 5, y, 12, 12); ctx.fillRect(DOCK.x + DOCK.w - 7, y, 12, 12) }
-
-  for (const light of STREETLIGHTS) {
-    ctx.fillStyle = '#53645a'; ctx.fillRect(light.x - 3, light.y - 3, 6, 23)
-    ctx.fillStyle = '#e6d9a8'; ctx.beginPath(); ctx.arc(light.x, light.y - 7, 8, 0, Math.PI * 2); ctx.fill()
-  }
-  for (const tree of ALL_TREES.filter(t => t.y < 2780)) drawTree(ctx, tree)
-
-  // District signboards.
-  ctx.font = '700 24px "DM Sans", sans-serif'; ctx.fillStyle = 'rgba(52,76,57,.7)'
-  ctx.fillText('DOWNTOWN', 980, 350)
-  ctx.fillText('RESIDENTIAL', 3570, 350)
-  ctx.fillText('CITY PLAZA', 2290, 1260)
-  ctx.fillText('SOUTH BEACH', 2280, 2740)
-  return cache
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const flag=code=>/^[A-Z]{2}$/.test(code||'')?String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))):'🌐'
+function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function buildMap(){
+  const c=document.createElement('canvas');c.width=WORLD.width;c.height=WORLD.height
+  const x=c.getContext('2d')
+  const sea=x.createLinearGradient(0,0,WORLD.width,WORLD.height);sea.addColorStop(0,'#3d8294');sea.addColorStop(1,'#22566b');x.fillStyle=sea;x.fillRect(0,0,WORLD.width,WORLD.height)
+  x.fillStyle='#d5b982';rounded(x,65,65,2470,1770,170);x.fill()
+  x.fillStyle='#8eaa79';rounded(x,105,105,2390,1690,145);x.fill()
+  x.fillStyle='#9bb686';rounded(x,150,150,2300,1700,125);x.fill()
+  // Soft, restrained grass texture.
+  for(let i=0;i<1800;i++){const px=180+(i*173)%2240,py=180+(i*97)%1510;x.fillStyle=i%3?'rgba(226,241,198,.10)':'rgba(49,91,58,.10)';x.beginPath();x.ellipse(px,py,2+i%3,1.5,0,0,Math.PI*2);x.fill()}
+  // Circular garden plaza and pale stone paths.
+  x.fillStyle='#bdbda7';x.beginPath();x.ellipse(PLAZA.x,PLAZA.y,PLAZA.rx+24,PLAZA.ry+22,0,0,Math.PI*2);x.fill()
+  x.fillStyle='#ded9c7';x.beginPath();x.ellipse(PLAZA.x,PLAZA.y,PLAZA.rx,PLAZA.ry,0,0,Math.PI*2);x.fill()
+  x.strokeStyle='#b8b29e';x.lineWidth=8;x.beginPath();x.ellipse(PLAZA.x,PLAZA.y,PLAZA.rx-44,PLAZA.ry-38,0,0,Math.PI*2);x.stroke()
+  x.strokeStyle='#c2bca8';x.lineWidth=25;x.lineCap='round'
+  x.beginPath();x.moveTo(PLAZA.x-330,PLAZA.y);x.lineTo(PLAZA.x+330,PLAZA.y);x.stroke()
+  x.beginPath();x.moveTo(PLAZA.x,PLAZA.y-260);x.lineTo(PLAZA.x,PLAZA.y+260);x.stroke()
+  // Waterfall pool at the north edge of the garden.
+  x.fillStyle='#b9c5ad';x.beginPath();x.ellipse(WATERFALL.x,WATERFALL.y+70,230,95,0,0,Math.PI*2);x.fill()
+  x.fillStyle='#4c8792';x.beginPath();x.ellipse(WATERFALL.x,WATERFALL.y+64,205,75,0,0,Math.PI*2);x.fill()
+  x.fillStyle='#7d9f91';rounded(x,WATERFALL.x-180,WATERFALL.y-68,360,120,20);x.fill()
+  x.fillStyle='#d2d2b9';x.fillRect(WATERFALL.x-178,WATERFALL.y-68,356,18)
+  x.fillStyle='#83c2c6';x.fillRect(WATERFALL.x-160,WATERFALL.y-49,320,106)
+  x.fillStyle='rgba(235,255,249,.6)';for(let i=0;i<9;i++)x.fillRect(WATERFALL.x-145+i*36,WATERFALL.y-45,4,92)
+  // Trees ring the garden; benches face inward toward fountain.
+  for(const t of ALL_TREES){x.fillStyle='rgba(36,53,39,.18)';x.beginPath();x.ellipse(t.x+8,t.y+12,t.r*1.1,t.r*.8,0,0,Math.PI*2);x.fill();x.fillStyle='#416d4a';x.beginPath();x.arc(t.x,t.y,t.r,0,Math.PI*2);x.fill();x.fillStyle='#628c5d';x.beginPath();x.arc(t.x-7,t.y-9,t.r*.58,0,Math.PI*2);x.fill()}
+  for(const b of BENCHES){x.save();x.translate(b.x,b.y);x.rotate(b.a);x.fillStyle='#72543b';rounded(x,-31,-10,62,20,5);x.fill();x.fillStyle='#b98b5d';x.fillRect(-28,-7,56,11);x.restore()}
+  x.fillStyle='#aebcaf';x.beginPath();x.arc(FOUNTAIN.x,FOUNTAIN.y,FOUNTAIN.r+18,0,Math.PI*2);x.fill()
+  x.fillStyle='#639ba5';x.beginPath();x.arc(FOUNTAIN.x,FOUNTAIN.y,FOUNTAIN.r,0,Math.PI*2);x.fill()
+  x.fillStyle='#e9e3cd';x.beginPath();x.arc(FOUNTAIN.x,FOUNTAIN.y,15,0,Math.PI*2);x.fill()
+  // Small flower beds and shrubs near the plaza.
+  for(let i=0;i<22;i++){const a=i*Math.PI*2/22,px=PLAZA.x+Math.cos(a)*470,py=PLAZA.y+Math.sin(a)*350;x.fillStyle='#456f4b';x.beginPath();x.arc(px,py,18,0,Math.PI*2);x.fill();for(let k=0;k<3;k++){x.fillStyle=['#e9c9a5','#e8d9b0','#d6b8b8'][k];x.beginPath();x.arc(px-7+k*7,py-7,3,0,Math.PI*2);x.fill()}}
+  return c
 }
 
-export default function GameCanvas({ joined, player, players, localChat, safeMode, isChatOpenRef, onMove, onSelectPlayer, onEmote }) {
-  const canvasRef = useRef(null)
-  const minimapRef = useRef(null)
-  const mapCacheRef = useRef(null)
-  const keysRef = useRef(new Set())
-  const positionRef = useRef(getSpawnPoint())
-  const cameraRef = useRef({ x: 0, y: 0 })
-  const remoteRef = useRef(new Map())
-  const avatarCacheRef = useRef(new Map())
-  const avatarSourceRef = useRef(new Map())
-  const playerRef = useRef(player)
-  const localChatRef = useRef(localChat)
-  const safeModeRef = useRef(safeMode)
-  const lastSendRef = useRef(0)
-  const lastPositionRef = useRef({ x: NaN, y: NaN })
-  const particlesRef = useRef([])
-
-  playerRef.current = player
-  localChatRef.current = localChat
-  safeModeRef.current = safeMode
-
-  useEffect(() => {
-    const down = (event) => {
-      const key = event.key.toLowerCase()
-      if (isChatOpenRef.current) return
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
-        event.preventDefault()
-        keysRef.current.add(key)
-      }
-    }
-    const up = (event) => keysRef.current.delete(event.key.toLowerCase())
-    const blur = () => keysRef.current.clear()
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', blur)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', blur)
-    }
-  }, [isChatOpenRef])
-
-  useEffect(() => {
-    if (player?.teleportAt) {
-      positionRef.current.x = Number.isFinite(player.x) ? player.x : positionRef.current.x
-      positionRef.current.y = Number.isFinite(player.y) ? player.y : positionRef.current.y
-    }
-  }, [player?.teleportAt])
-
-  useEffect(() => {
-    const active = new Set()
-    const decode = async (id, source) => {
-      if (!source) { avatarCacheRef.current.delete(id); avatarSourceRef.current.delete(id); return }
-      if (avatarSourceRef.current.get(id) === source) return
-      avatarSourceRef.current.set(id, source)
-      const image = await decodeAvatar(source)
-      if (avatarSourceRef.current.get(id) === source) {
-        if (image) avatarCacheRef.current.set(id, image)
-        else avatarCacheRef.current.delete(id)
-      }
-    }
-    decode('__self__', player?.avatar)
-    for (const peer of players) {
-      active.add(peer.id)
-      decode(peer.id, peer.avatar)
-    }
-    for (const id of avatarSourceRef.current.keys()) {
-      if (id !== '__self__' && !active.has(id)) {
-        avatarSourceRef.current.delete(id)
-        avatarCacheRef.current.delete(id)
-      }
-    }
-  }, [player?.avatar, players])
-
-  useEffect(() => {
-    const map = remoteRef.current
-    for (const peer of players) {
-      const existing = map.get(peer.id)
-      if (existing) Object.assign(existing, peer, { x: existing.x, y: existing.y, targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
-      else map.set(peer.id, { ...peer, x: peer.targetX ?? peer.x, y: peer.targetY ?? peer.y, targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
-    }
-    for (const id of map.keys()) if (!players.some(peer => peer.id === id)) map.delete(id)
-  }, [players])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas.getContext('2d', { alpha: false })
-    let raf = 0, alive = true, previous = 0, elapsed = 0
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr))
-      canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr))
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    resize()
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
-    if (!mapCacheRef.current) mapCacheRef.current = buildMapCache()
-    const mapCacheCanvas = mapCacheRef.current
-
-    const drawAvatar = (p, id, x, y) => {
-      const image = safeModeRef.current ? null : avatarCacheRef.current.get(id)
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.scale(p.scale || 1, p.scale || 1)
-      if (p.fling) ctx.rotate(Math.sin(Date.now() / 55) * .72)
-      ctx.fillStyle = 'rgba(24,34,29,.22)'
-      ctx.beginPath(); ctx.ellipse(2, 12, 18, 8, 0, 0, Math.PI * 2); ctx.fill()
-      if (image && image.complete && image.naturalWidth > 0) {
-        ctx.save()
-        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.clip()
-        ctx.drawImage(image, -15, -15, 30, 30)
-        ctx.restore()
-        ctx.strokeStyle = '#45514a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke()
-      } else {
-        ctx.fillStyle = '#92999c'; ctx.strokeStyle = '#4b5557'; ctx.lineWidth = 2
-        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
-        ctx.fillStyle = '#fff'; ctx.font = '800 17px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1)
-      }
-      if (p.fling) { ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#f8e7a1'; ctx.fillText('✦', -23, -20); ctx.fillText('✧', 22, 18) }
-      const ping = id === '__self__' ? p.avgPing : p.ping
-      const pingLabel = ping == null ? (id === '__self__' ? 'ONLINE' : '—') : Math.round(ping) + 'ms'
-      const label = (p.name || 'Guest') + '   •   ' + (p.region || 'GLOBAL') + '   •   ' + pingLabel
-      ctx.font = '700 11px "DM Sans", sans-serif'
-      const width = Math.min(250, ctx.measureText(label).width + 22)
-      if (p.isAdmin) { ctx.shadowColor = '#facc15'; ctx.shadowBlur = 13; ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.5 }
-      ctx.fillStyle = p.isAdmin ? 'rgba(43,34,12,.94)' : 'rgba(26,39,31,.88)'
-      rounded(ctx, -width / 2, -46, width, 22, 8); ctx.fill(); if (p.isAdmin) ctx.stroke()
-      ctx.fillStyle = p.isAdmin ? '#facc15' : (id === '__self__' && ping == null ? '#79c98d' : '#f3f4ec'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      ctx.fillText(label, 0, -35, width - 15)
-      ctx.shadowBlur = 0
-      ctx.fillStyle = id === '__self__' && ping == null ? '#79c98d' : pingColor(ping); ctx.beginPath(); ctx.arc(width / 2 - 8, -35, 3, 0, Math.PI * 2); ctx.fill()
-
-      if (p.isAdmin) {
-        ctx.fillStyle = '#facc15'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'
-        ctx.fillText('♛', 0, -59 + Math.sin(Date.now() / 350) * 2)
-        ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12
-        ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(250,204,21,.72)'; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0
-      }
-      if (p.scale && p.scale !== 1) { /* scale is applied by the avatar transform below */ }
-      if (p.emote && p.emoteUntil > Date.now()) {
-        ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.emote, 0, -88 - Math.abs(Math.sin(Date.now() / 110)) * 8)
-      }
-      if (p.jailed) {
-        ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 3
-        for (let i = -18; i <= 18; i += 9) { ctx.beginPath(); ctx.moveTo(i, -22); ctx.lineTo(i, 23); ctx.stroke() }
-        ctx.strokeRect(-22, -22, 44, 45)
-      }
-      if (p.frozenUntil > Date.now()) { ctx.fillStyle = 'rgba(125,211,252,.38)'; ctx.fillRect(-21, -21, 42, 42); ctx.strokeStyle = '#7dd3fc'; ctx.strokeRect(-21, -21, 42, 42) }
-      const bubble = p.chatText && p.chatExpiresAt > Date.now() ? p.chatText : ''
-      if (bubble) {
-        const alpha = clamp((p.chatExpiresAt - Date.now()) / 700, 0, 1)
-        ctx.globalAlpha = alpha
-        ctx.font = '600 12px "DM Sans", sans-serif'
-        const text = bubble.length > 54 ? bubble.slice(0, 51) + '…' : bubble
-        const bw = Math.min(210, ctx.measureText(text).width + 24)
-        ctx.fillStyle = p.isAdmin ? 'rgba(42,32,10,.96)' : '#fffdf7'; rounded(ctx, -bw / 2, -77, bw, 25, 9); ctx.fill(); if (p.isAdmin) { ctx.strokeStyle = '#facc15'; ctx.stroke() }
-        ctx.fillStyle = p.isAdmin ? '#facc15' : '#334137'; ctx.textAlign = 'center'; ctx.fillText(text, 0, -64, bw - 12)
-      }
+export default function GameCanvas({joined,player,players,localChat,safeMode,isChatOpenRef,onMove,onSelectPlayer,onEmote,moveVector={x:0,y:0},sprinting=false,minimapVisible=true}){
+  const canvasRef=useRef(null),miniRef=useRef(null),mapRef=useRef(null),posRef=useRef(getSpawnPoint()),camRef=useRef({x:0,y:0}),keysRef=useRef(new Set()),remoteRef=useRef(new Map()),avatarRef=useRef(new Map()),avatarSrcRef=useRef(new Map()),playerRef=useRef(player),chatRef=useRef(localChat),safeRef=useRef(safeMode),particlesRef=useRef([]),lastSentRef=useRef({x:NaN,y:NaN,time:0})
+  playerRef.current=player;chatRef.current=localChat;safeRef.current=safeMode
+  useEffect(()=>{const down=e=>{const k=e.key.toLowerCase();if(isChatOpenRef.current)return;if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k)){e.preventDefault();keysRef.current.add(k)}};const up=e=>keysRef.current.delete(e.key.toLowerCase());const blur=()=>keysRef.current.clear();window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)}},[isChatOpenRef])
+  useEffect(()=>{const sync=()=>{const p=playerRef.current;if(p?.teleportAt){posRef.current.x=p.x;posRef.current.y=p.y}};sync()},[player?.teleportAt])
+  useEffect(()=>{let active=new Set();const load=async(id,src)=>{if(!src){avatarRef.current.delete(id);avatarSrcRef.current.delete(id);return}if(avatarSrcRef.current.get(id)===src)return;avatarSrcRef.current.set(id,src);const im=await decodeAvatar(src);if(avatarSrcRef.current.get(id)===src&&im)avatarRef.current.set(id,im)};load('__self__',player?.avatar);for(const p of players){active.add(p.id);if(!p.safeMode&&!p.ghostMode)load(p.id,p.avatar)}for(const id of avatarSrcRef.current.keys())if(id!=='__self__'&&!active.has(id)){avatarSrcRef.current.delete(id);avatarRef.current.delete(id)}},[player?.avatar,players])
+  useEffect(()=>{const map=remoteRef.current;for(const p of players){const old=map.get(p.id);if(old){Object.assign(old,p,{x:old.x,y:old.y,targetX:p.targetX??p.x,targetY:p.targetY??p.y})}else map.set(p.id,{...p,x:p.targetX??p.x,y:p.targetY??p.y,targetX:p.targetX??p.x,targetY:p.targetY??p.y})}for(const id of map.keys())if(!players.some(p=>p.id===id))map.delete(id)},[players])
+  useEffect(()=>{
+    const canvas=canvasRef.current,ctx=canvas.getContext('2d',{alpha:false});let raf=0,alive=true,last=0,elapsed=0
+    const resize=()=>{const dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.floor(canvas.clientWidth*dpr));canvas.height=Math.max(1,Math.floor(canvas.clientHeight*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
+    resize();const observer=new ResizeObserver(resize);observer.observe(canvas);if(!mapRef.current)mapRef.current=buildMap()
+    const drawPlayer=(p,id,x,y)=>{
+      const ghost=Boolean(p.ghostMode),privateProfile=Boolean(p.safeMode),admin=Boolean(p.isAdmin)&&!ghost
+      const img=(!safeRef.current&&!ghost&&!privateProfile)?avatarRef.current.get(id):null
+      ctx.save();ctx.translate(x,y);ctx.scale(clamp(Number(p.scale)||1,.08,8),clamp(Number(p.scale)||1,.08,8))
+      if(p.fling)ctx.rotate(Math.sin(elapsed*20)*.55)
+      ctx.fillStyle='rgba(19,31,24,.2)';ctx.beginPath();ctx.ellipse(2,13,18,7,0,0,Math.PI*2);ctx.fill()
+      if(ghost){
+        ctx.shadowColor='#a855f7';ctx.shadowBlur=24;ctx.fillStyle='rgba(109,40,217,.38)';ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fill()
+        ctx.fillStyle='#54208b';ctx.beginPath();ctx.moveTo(-15,-11);ctx.quadraticCurveTo(-20,18,-25,29);ctx.quadraticCurveTo(0,20,25,29);ctx.quadraticCurveTo(20,9,15,-11);ctx.quadraticCurveTo(0,-25,-15,-11);ctx.fill()
+        ctx.fillStyle='#a78bfa';ctx.beginPath();ctx.arc(0,-4,10,0,Math.PI*2);ctx.fill()
+        ctx.strokeStyle='#c4b5fd';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(11,-16);ctx.lineTo(26,-37);ctx.quadraticCurveTo(43,-46,47,-29);ctx.stroke()
+        ctx.strokeStyle='#ddd6fe';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(26,-37);ctx.quadraticCurveTo(43,-56,52,-36);ctx.stroke()
+        ctx.shadowBlur=0
+      }else if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.clip();ctx.drawImage(img,-15,-15,30,30);ctx.restore();ctx.strokeStyle='#d1d5db';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.stroke()}
+      else{ctx.fillStyle=admin?'#9a7b42':'#92999c';ctx.strokeStyle=admin?'#d7b66b':'#4b5557';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='800 17px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',0,1)}
+      if(admin){ctx.shadowColor='rgba(231,197,122,.42)';ctx.shadowBlur=12;ctx.strokeStyle='rgba(232,202,140,.78)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,20,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#e8c982';ctx.font='bold 16px sans-serif';ctx.fillText('♛',0,-25)}
+      if(ghost){ctx.fillStyle='#d8b4fe';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('?',0,-30)}
+      if(p.emote&&p.emoteUntil>Date.now()){ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(p.emote,0,-52-Math.abs(Math.sin(elapsed*9))*8)}
+      if(p.jailed){ctx.strokeStyle='#a1a1aa';ctx.lineWidth=3;for(let i=-18;i<=18;i+=9){ctx.beginPath();ctx.moveTo(i,-23);ctx.lineTo(i,24);ctx.stroke()}ctx.strokeRect(-22,-23,44,47)}
+      if(p.frozenUntil>Date.now()){ctx.fillStyle='rgba(125,211,252,.36)';ctx.fillRect(-22,-22,44,44);ctx.strokeStyle='#7dd3fc';ctx.strokeRect(-22,-22,44,44)}
+      const guest=privateProfile?(p.name||'GUEST'):p.name||'Guest'
+      const title=ghost?'?':guest+(p.region&& !privateProfile?'  '+flag(p.region):'')
+      ctx.font='700 11px sans-serif';const w=Math.min(210,ctx.measureText(title).width+22)
+      ctx.fillStyle=ghost?'rgba(48,18,78,.94)':admin?'rgba(46,36,19,.92)':'rgba(22,34,27,.88)';rounded(ctx,-w/2,-48,w,21,8);ctx.fill()
+      if(ghost||admin){ctx.strokeStyle=ghost?'#a855f7':'rgba(232,202,140,.65)';ctx.lineWidth=1;ctx.stroke()}
+      ctx.fillStyle=ghost?'#d8b4fe':admin?'#e8d19a':'#f3f4ec';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(title,0,-37,w-12)
+      const bubble=p.chatText&&p.chatExpiresAt>Date.now()?p.chatText:'';if(bubble){ctx.globalAlpha=clamp((p.chatExpiresAt-Date.now())/600,0,1);ctx.font='600 12px sans-serif';const text=bubble.length>48?bubble.slice(0,45)+'…':bubble;const bw=Math.min(205,ctx.measureText(text).width+22);ctx.fillStyle=ghost?'rgba(48,18,78,.96)':admin?'rgba(46,36,19,.96)':'#fffdf7';rounded(ctx,-bw/2,-78,bw,24,8);ctx.fill();if(ghost||admin){ctx.strokeStyle=ghost?'#a855f7':'#e8c982';ctx.stroke()}ctx.fillStyle=ghost?'#d8b4fe':admin?'#f3d68f':'#334137';ctx.textAlign='center';ctx.fillText(text,0,-66,bw-12)}
       ctx.restore()
     }
-
-    const drawWaves = (time) => {
-      ctx.strokeStyle = 'rgba(255,255,255,.48)'
-      ctx.lineWidth = 3
-      for (let i = 0; i < 68; i++) {
-        const shift = (i * 71 + time * 27) % 480
-        const along = (i * 137 + time * 13) % 4380 + 210
-        const pulse = Math.sin(time * 1.4 + i) * 7
-        // Four soft foam bands just outside the sand.
-        ctx.beginPath(); ctx.moveTo(along, 150 + shift * .12 + pulse); ctx.lineTo(along + 22, 153 + shift * .12 + pulse); ctx.stroke()
-        ctx.beginPath(); ctx.moveTo(along, 3448 - shift * .12 + pulse); ctx.lineTo(along + 22, 3451 - shift * .12 + pulse); ctx.stroke()
-        const sideY = 320 + ((i * 59 + time * 18) % 2950)
-        ctx.beginPath(); ctx.moveTo(148 + pulse, sideY); ctx.lineTo(151 + pulse, sideY + 18); ctx.stroke()
-        ctx.beginPath(); ctx.moveTo(4648 + pulse, sideY); ctx.lineTo(4651 + pulse, sideY + 18); ctx.stroke()
+    const drawMini=(cam)=>{if(!minimapVisible)return;const m=miniRef.current;if(!m)return;const x=m.getContext('2d'),dpr=Math.min(devicePixelRatio||1,1.5),w=m.clientWidth,h=m.clientHeight;if(m.width!==Math.round(w*dpr)||m.height!==Math.round(h*dpr)){m.width=Math.round(w*dpr);m.height=Math.round(h*dpr)}x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.fillStyle='#36788a';x.fillRect(0,0,w,h);x.fillStyle='#8eaa79';x.fillRect(5,5,w-10,h-10);x.fillStyle='#d8d9c5';x.beginPath();x.ellipse(w/2,h/2,w*.22,h*.2,0,0,Math.PI*2);x.fill();const sx=w/WORLD.width,sy=h/WORLD.height;x.fillStyle='#fff';x.beginPath();x.arc(posRef.current.x*sx,posRef.current.y*sy,3,0,Math.PI*2);x.fill();x.fillStyle='#f3a28d';for(const p of remoteRef.current.values()){x.beginPath();x.arc(p.x*sx,p.y*sy,2.5,0,Math.PI*2);x.fill()}x.strokeStyle='rgba(255,255,255,.7)';x.strokeRect(cam.x*sx,cam.y*sy,canvas.clientWidth*sx,canvas.clientHeight*sy)}
+    const draw=(now)=>{
+      if(!alive)return;const dt=Math.min((now-(last||now))/1000,.033);last=now;elapsed+=dt
+      const width=canvas.clientWidth,height=canvas.clientHeight,pos=posRef.current,p=playerRef.current||{}
+      if(isChatOpenRef.current)keysRef.current.clear()
+      const keys=keysRef.current
+      const keyX=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)
+      const keyY=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)
+      let dx=keyX+clamp(moveVector.x||0,-1,1),dy=keyY+clamp(moveVector.y||0,-1,1);const mag=Math.hypot(dx,dy);if(mag>1){dx/=mag;dy/=mag}
+      const frozen=p.jailed||(p.frozenUntil||0)>Date.now()||Boolean(p.grabbedBy)
+      if(joined&&p.grabTarget){pos.x+=(p.grabTarget.x-pos.x)*Math.min(1,dt*12);pos.y+=(p.grabTarget.y-pos.y)*Math.min(1,dt*12)}
+      else if(joined&&!frozen&&mag>0){const speed=(sprinting||keys.has('shift')?340:220)*dt;const nx=pos.x+dx*speed,ny=pos.y+dy*speed;if(isWalkable(nx,pos.y))pos.x=nx;if(isWalkable(pos.x,ny))pos.y=ny}
+      if(p.fling&&joined){p.fling.vy+=1250*dt;pos.x+=p.fling.vx*dt;pos.y+=p.fling.vy*dt;if(!isWalkable(pos.x,pos.y)){p.fling.vx*=-.52;p.fling.vy*=-.38;pos.x=clamp(pos.x,100,WORLD.width-100);pos.y=clamp(pos.y,100,WORLD.height-100)}p.fling.vx*=Math.pow(.985,dt*60);p.fling.vy*=Math.pow(.985,dt*60);if(Math.abs(p.fling.vx)+Math.abs(p.fling.vy)<65){p.fling=null;onMove(pos.x,pos.y,false,null)}}
+      const cam=camRef.current,targetX=clamp(pos.x-width/2,0,WORLD.width-width),targetY=clamp(pos.y-height/2,0,WORLD.height-height);const smooth=1-Math.pow(.001,dt);cam.x+=(targetX-cam.x)*smooth;cam.y+=(targetY-cam.y)*smooth;const cx=Math.round(cam.x),cy=Math.round(cam.y)
+      ctx.clearRect(0,0,width,height);ctx.drawImage(mapRef.current,cx,cy,Math.min(width,WORLD.width-cx),Math.min(height,WORLD.height-cy),0,0,Math.min(width,WORLD.width-cx),Math.min(height,WORLD.height-cy))
+      ctx.save();ctx.translate(-cx,-cy)
+      // Waterfall and fountain motion.
+      ctx.fillStyle='rgba(227,255,251,.6)';for(let i=0;i<14;i++){const xx=WATERFALL.x-150+(i*23),yy=WATERFALL.y-44+((elapsed*130+i*31)%94);ctx.fillRect(xx,yy,3,15)}
+      ctx.strokeStyle='rgba(239,255,250,.6)';ctx.lineWidth=2;for(let i=0;i<4;i++){const r=24+((elapsed*20+i*29)%66);ctx.globalAlpha=1-(r-24)/66;ctx.beginPath();ctx.arc(FOUNTAIN.x,FOUNTAIN.y,r,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1
+      for(const peer of remoteRef.current.values()){const alpha=1-Math.pow(.8,dt*60);peer.x+=(peer.targetX-peer.x)*alpha;peer.y+=(peer.targetY-peer.y)*alpha}
+      const local={...p,x:pos.x,y:pos.y,chatText:chatRef.current?.expiresAt>Date.now()?chatRef.current.text:'',chatExpiresAt:chatRef.current?.expiresAt||0}
+      const visible=[...remoteRef.current.values()].filter(q=>q.x>cx-100&&q.x<cx+width+100&&q.y>cy-100&&q.y<cy+height+100).sort((a,b)=>a.y-b.y)
+      for(const peer of visible){
+        if(peer.ghostMode&&Math.random()<.32)particlesRef.current.push({x:peer.x+(Math.random()-.5)*34,y:peer.y+16,life:.8,color:'#a855f7',r:3+Math.random()*4})
+        drawPlayer(peer,peer.id,peer.x,peer.y)
       }
+      if(local.ghostMode){for(let i=0;i<2;i++)particlesRef.current.push({x:pos.x+(Math.random()-.5)*24,y:pos.y+10,life:.9,color:'#a855f7',r:4+Math.random()*5})}
+      if((Math.hypot(pos.x-FOUNTAIN.x,pos.y-FOUNTAIN.y)<150||Math.hypot(pos.x-WATERFALL.x,pos.y-WATERFALL.y)<220)&&Math.random()<.22)particlesRef.current.push({x:pos.x+(Math.random()-.5)*30,y:pos.y+8,life:.5,color:'#bcecf0',r:3})
+      if((sprinting||keys.has('shift'))&&mag>0&&Math.random()<.3)particlesRef.current.push({x:pos.x,y:pos.y+10,life:.4,color:'#d7c9a6',r:3})
+      particlesRef.current=particlesRef.current.filter(q=>q.life>0);for(const q of particlesRef.current){q.life-=dt;ctx.globalAlpha=clamp(q.life*1.5,0,1);ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1
+      drawPlayer(local,'__self__',pos.x,pos.y);ctx.restore()
+      drawMini(cam)
+      const moving=mag>0||Boolean(p.fling)||Boolean(p.grabTarget)
+      const stamp=performance.now(),lastSent=lastSentRef.current
+      if(joined&&(stamp-lastSent.time>=60)&&((Math.abs(pos.x-lastSent.x)>.25)||(Math.abs(pos.y-lastSent.y)>.25)||(!moving&&lastSent.moving)||p.fling)){lastSentRef.current={x:pos.x,y:pos.y,time:stamp,moving};onMove(pos.x,pos.y,moving,p.fling||null)}
+      raf=requestAnimationFrame(draw)
     }
-
-    const drawFountain = (time) => {
-      ctx.save(); ctx.translate(FOUNTAIN.x, FOUNTAIN.y)
-      ctx.strokeStyle = 'rgba(225,248,239,.68)'; ctx.lineWidth = 3
-      for (let i = 0; i < 3; i++) {
-        const radius = 20 + ((time * 18 + i * 28) % 58)
-        ctx.globalAlpha = 1 - (radius - 20) / 58
-        ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.stroke()
-      }
-      ctx.globalAlpha = 1
-      ctx.fillStyle = '#dce9dd'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill()
-      ctx.restore()
-    }
-
-    const drawMinimap = (cam) => {
-      const mini = minimapRef.current
-      if (!mini) return
-      const mctx = mini.getContext('2d')
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-      const width = mini.clientWidth, height = mini.clientHeight
-      if (mini.width !== Math.round(width * dpr) || mini.height !== Math.round(height * dpr)) {
-        mini.width = Math.round(width * dpr); mini.height = Math.round(height * dpr)
-      }
-      mctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      mctx.clearRect(0, 0, width, height)
-      mctx.fillStyle = '#3c7b8d'; mctx.fillRect(0, 0, width, height)
-      const sx = width / WORLD.width, sy = height / WORLD.height
-      mctx.fillStyle = '#d9bd83'; mctx.fillRect(5, 5, width - 10, height - 10)
-      mctx.fillStyle = '#8eaa7c'; mctx.fillRect(10, 10, width - 20, height - 30)
-      mctx.fillStyle = '#dfc38d'; mctx.fillRect(10, height - 27, width - 20, 17)
-      mctx.fillStyle = '#606d6e'
-      for (const road of ROADS) mctx.fillRect(road.x * sx, road.y * sy, road.w * sx, road.h * sy)
-      mctx.fillStyle = '#d8d3c1'; mctx.beginPath(); mctx.ellipse(PLAZA.x * sx, PLAZA.y * sy, PLAZA.rx * sx, PLAZA.ry * sy, 0, 0, Math.PI * 2); mctx.fill()
-      mctx.fillStyle = '#7d9a74'
-      for (const b of BUILDINGS) mctx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy)
-      const self = positionRef.current
-      mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(self.x * sx, self.y * sy, 3.2, 0, Math.PI * 2); mctx.fill()
-      mctx.strokeStyle = '#26382d'; mctx.lineWidth = 1.5; mctx.stroke()
-      mctx.fillStyle = '#e9a18c'
-      for (const peer of remoteRef.current.values()) { mctx.beginPath(); mctx.arc(peer.x * sx, peer.y * sy, 2.7, 0, Math.PI * 2); mctx.fill() }
-      mctx.strokeStyle = 'rgba(255,255,255,.75)'; mctx.lineWidth = 1
-      mctx.strokeRect(cam.x * sx, cam.y * sy, Math.min(WORLD.width, canvas.clientWidth) * sx, Math.min(WORLD.height, canvas.clientHeight) * sy)
-    }
-
-    const draw = (now) => {
-      if (!alive) return
-      const dt = Math.min((now - (previous || now)) / 1000, .04)
-      previous = now
-      elapsed += dt
-      const width = canvas.clientWidth, height = canvas.clientHeight
-      const pos = positionRef.current
-      if (isChatOpenRef.current) keysRef.current.clear()
-      if (joined) {
-        const keys = keysRef.current
-        const dx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0)
-        const dy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0)
-        const frozen = playerRef.current?.jailed || (playerRef.current?.frozenUntil || 0) > Date.now() || Boolean(playerRef.current?.grabbedBy)
-        if (dx || dy) {
-          const magnitude = Math.hypot(dx, dy)
-          const sprint = keys.has('shift')
-          const step = (sprint ? 330 : 220) * dt
-          const nextX = pos.x + dx / magnitude * step
-          const nextY = pos.y + dy / magnitude * step
-          if (!frozen) { if (dx && isWalkable(nextX, pos.y)) pos.x = nextX; if (dy && isWalkable(pos.x, nextY)) pos.y = nextY }
-        }
-      } else {
-        pos.x = getSpawnPoint().x
-        pos.y = getSpawnPoint().y
-      }
-      const fling = playerRef.current?.fling
-      if (fling && joined) {
-        fling.vy += 1200 * dt
-        pos.x += fling.vx * dt; pos.y += fling.vy * dt
-        if (!isWalkable(pos.x, pos.y)) { fling.vx *= -.55; fling.vy *= -.45; pos.x = clamp(pos.x, 180, WORLD.width - 180); pos.y = clamp(pos.y, 180, WORLD.height - 180) }
-        if (Math.abs(fling.vx) + Math.abs(fling.vy) < 90) playerRef.current.fling = null
-        if (Math.random() < .6) particlesRef.current.push({ x: pos.x, y: pos.y + 8, life: .7, kind: 'dust' })
-      }
-      const cam = cameraRef.current
-      const targetX = clamp(pos.x - width / 2, 0, WORLD.width - width)
-      const targetY = clamp(pos.y - height / 2, 0, WORLD.height - height)
-      const smoothing = 1 - Math.pow(.001, dt)
-      cam.x += (targetX - cam.x) * smoothing
-      cam.y += (targetY - cam.y) * smoothing
-      const camX = Math.round(cam.x), camY = Math.round(cam.y)
-
-      // Draw only the camera viewport from the pre-rendered 4800x3600 static cache.
-      ctx.clearRect(0, 0, width, height)
-      const sourceX = clamp(camX, 0, WORLD.width - 1)
-      const sourceY = clamp(camY, 0, WORLD.height - 1)
-      const sourceW = Math.min(width, WORLD.width - sourceX)
-      const sourceH = Math.min(height, WORLD.height - sourceY)
-      ctx.drawImage(mapCacheCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW, sourceH)
-      ctx.save()
-      ctx.translate(-camX, -camY)
-      drawWaves(elapsed)
-      drawFountain(elapsed)
-
-      const left = cam.x - 90, right = cam.x + width + 90
-      const top = cam.y - 110, bottom = cam.y + height + 110
-      const local = playerRef.current || {}
-      const localBubble = localChatRef.current
-      const self = {
-        ...local, x: pos.x, y: pos.y,
-        chatText: localBubble?.expiresAt > Date.now() ? localBubble.text : '',
-        chatExpiresAt: localBubble?.expiresAt || 0
-      }
-      const visible = [...remoteRef.current.values()].filter(peer => peer.targetX >= left && peer.targetX <= right && peer.targetY >= top && peer.targetY <= bottom)
-      visible.sort((a, b) => a.y - b.y)
-      for (const peer of remoteRef.current.values()) {
-        peer.x += (peer.targetX - peer.x) * .2
-        peer.y += (peer.targetY - peer.y) * .2
-      }
-      for (const peer of visible) drawAvatar(peer, peer.id, peer.x, peer.y)
-      drawAvatar(self, '__self__', self.x, self.y)
-      for (const b of INTERIOR_BUILDINGS) {
-        const inHouse = pos.x >= b.x && pos.x <= b.x + b.w && pos.y >= b.y && pos.y <= b.y + b.h
-        const nearbyPeer = [...remoteRef.current.values()].some(p => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h)
-        drawInteriorRoof(ctx, b, inHouse || nearbyPeer ? .1 : 1)
-      }
-      if (Math.hypot(pos.x - FOUNTAIN.x, pos.y - FOUNTAIN.y) < 150 || (pos.x > DOCK.x && pos.x < DOCK.x + DOCK.w && pos.y > DOCK.y && pos.y < DOCK.y + DOCK.h)) {
-        if (Math.random() < .22) particlesRef.current.push({ x: pos.x + (Math.random() - .5) * 24, y: pos.y + 12, life: .55, kind: 'splash' })
-      }
-      if (Math.random() < .12 && keysRef.current.has('shift')) particlesRef.current.push({ x: pos.x, y: pos.y + 12, life: .45, kind: 'dust' })
-      particlesRef.current = particlesRef.current.filter(p => p.life > 0)
-      for (const p of particlesRef.current) { p.life -= dt; ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.kind === 'splash' ? '#bcecf0' : '#d6c6a3'; ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'splash' ? 3 : 4, 0, Math.PI * 2); ctx.fill() }
-      ctx.globalAlpha = 1
-      ctx.restore()
-
-      drawMinimap(cam)
-      if (now - lastSendRef.current >= 60 && joined) {
-        lastSendRef.current = now
-        const moving = keysRef.current.size > 0
-        onMove(pos.x, pos.y, moving)
-      }
-      raf = requestAnimationFrame(draw)
-    }
-    raf = requestAnimationFrame(draw)
-    return () => {
-      alive = false
-      cancelAnimationFrame(raf)
-      observer.disconnect()
-    }
-  }, [joined, onMove])
-
-  useEffect(() => {
-    const down = event => {
-      const key = event.key.toLowerCase()
-      if (isChatOpenRef.current) return
-      const emotes = { '1': '👋', '2': '❤️', '3': '😂', '4': '🔥', '5': '😭' }
-      if (emotes[key]) { onEmote?.(emotes[key]); return }
-      if (key === 'shift') keysRef.current.add('shift')
-    }
-    const up = event => keysRef.current.delete(event.key.toLowerCase())
-    const click = event => {
-      if (!playerRef.current?.isAdmin) return
-      const rect = canvasRef.current.getBoundingClientRect()
-      const x = event.clientX - rect.left + cameraRef.current.x
-      const y = event.clientY - rect.top + cameraRef.current.y
-      let nearest = null, best = 32
-      for (const p of remoteRef.current.values()) { const d = Math.hypot(p.x - x, p.y - y); if (d < best) { best = d; nearest = p } }
-      if (nearest) onSelectPlayer?.({ id: nearest.id, name: nearest.name })
-    }
-    window.addEventListener('keydown', down); window.addEventListener('keyup', up)
-    canvasRef.current?.addEventListener('pointerdown', click)
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); canvasRef.current?.removeEventListener('pointerdown', click) }
-  }, [isChatOpenRef, onEmote, onSelectPlayer])
-
-  return <>
-    <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout coastal city map"/>
-    <div className="minimap-wrap"><div className="minimap-title">CITY MAP</div><canvas ref={minimapRef} className="minimap-canvas" aria-label="Minimap showing player locations"/></div>
-  </>
+    raf=requestAnimationFrame(draw);return()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect()}
+  },[joined,onMove,moveVector.x,moveVector.y,sprinting,minimapVisible,isChatOpenRef,onSelectPlayer])
+  useEffect(()=>{
+    const down=e=>{if(isChatOpenRef.current)return;const em={'1':'👋','2':'❤️','3':'😂','4':'🔥','5':'😭'};if(em[e.key])onEmote?.(em[e.key])}
+    const click=e=>{if(!playerRef.current?.isAdmin)return;const r=canvasRef.current.getBoundingClientRect(),cx=camRef.current.x,cy=camRef.current.y,x=e.clientX-r.left+cx,y=e.clientY-r.top+cy;let target=null,best=36;for(const p of remoteRef.current.values()){const d=Math.hypot(p.x-x,p.y-y);if(d<best){best=d;target=p}}if(target)onSelectPlayer?.({id:target.id,name:target.name})}
+    window.addEventListener('keydown',down);canvasRef.current?.addEventListener('pointerdown',click);return()=>{window.removeEventListener('keydown',down);canvasRef.current?.removeEventListener('pointerdown',click)}
+  },[isChatOpenRef,onEmote,onSelectPlayer])
+  return <><canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout central garden"/>{minimapVisible&&<div className="minimap-wrap"><div className="minimap-title">GARDEN MAP</div><canvas ref={miniRef} className="minimap-canvas"/></div>}</>
 }
