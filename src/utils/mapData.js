@@ -48,14 +48,14 @@ export const STREET_TREES = [
   [3050, 500], [3050, 800], [3050, 1100], [3050, 1500], [3050, 1900], [3050, 2350],
   [4450, 500], [4450, 900], [4450, 1300], [4450, 1700], [4450, 2100]
 ].map(([x, y], id) => ({ id, x, y, r: 25 }))
-export const ALL_TREES = [...PARK_TREES, ...PALMS, ...STREET_TREES]
+const TREE_CANDIDATES = [...PARK_TREES, ...PALMS, ...STREET_TREES]
 
-export const BENCHES = [
+const BENCH_CANDIDATES = [
   { x: 2180, y: 1510, a: 0 }, { x: 2620, y: 1510, a: 0 },
   { x: 2180, y: 1970, a: 0 }, { x: 2620, y: 1970, a: 0 },
   { x: 2400, y: 1330, a: Math.PI / 2 }, { x: 2400, y: 2150, a: Math.PI / 2 }
 ]
-export const STREETLIGHTS = [
+const LIGHT_CANDIDATES = [
   [1870, 1300], [2930, 1300], [1870, 2180], [2930, 2180],
   [2180, 1190], [2620, 1190], [2180, 2290], [2620, 2290],
   [1980, 950], [2820, 950], [1980, 2500], [2820, 2500]
@@ -76,6 +76,10 @@ export const ROADS = [
   { x: 3180, y: 1760, w: 1100, h: 88 },
   { x: 3180, y: 2120, w: 1100, h: 88 }
 ]
+const onRoad = (x, y, pad = 0) => ROADS.some(r => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad)
+export const ALL_TREES = TREE_CANDIDATES.filter(t => !onRoad(t.x, t.y, t.r + 8))
+export const BENCHES = BENCH_CANDIDATES.filter(b => !onRoad(b.x, b.y, 34))
+export const STREETLIGHTS = LIGHT_CANDIDATES.filter(l => !onRoad(l.x, l.y, 18))
 export const INTERIOR_BUILDINGS = BUILDINGS.filter(b => b.interior)
 export const COLLIDERS = BUILDINGS.filter(b => !b.interior).map(b => ({ x: b.x - 10, y: b.y - 10, w: b.w + 20, h: b.h + 20 }))
 export const FOUNTAIN = { x: 2400, y: 1740, r: 72 }
