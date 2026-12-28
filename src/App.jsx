@@ -318,9 +318,10 @@ export default function App() {
         <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-amber-300">♛ Admin · {adminTarget.name}</p><button onClick={() => setAdminTarget(null)} className="rounded p-1 text-white/60 hover:bg-white/10"><X size={14}/></button></div>
         <div className="grid grid-cols-2 gap-2">
           {[
-            ['jail','Kurung'],['release','Bebaskan'],['grab','Seret'],['ungrab','Lepas'],['fling','Troll'],['freeze','Bekukan 10s'],['summon','Teleport ke saya'],['scale','Ukuran 1.8×'],['small','Ukuran 0.6×']
+            ['jail','Kurung'],['release','Bebaskan'],['grab','Seret'],['ungrab','Lepas'],['fling','Troll'],['freeze','Bekukan 10s'],['summon','Teleport ke saya']
           ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? localPosition.current : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-amber-300/50 hover:bg-amber-300/10">{label}</button>)}
         </div>
+        <div className="mt-3 rounded-xl border border-white/10 bg-black/15 p-3"><p className="mb-2 text-xs font-bold">Ukuran target (×)</p><div className="flex gap-2"><input type="number" min="0.08" max="8" step="0.05" value={targetScale} onChange={e => setTargetScale(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-black/30 px-3 text-xs outline-none"/><button onClick={applyTargetScale} className="rounded-lg bg-[#d8c18f] px-3 text-xs font-bold text-[#292216]">Set</button><button onClick={() => adminAction('resetScale')} className="rounded-lg border border-white/15 px-3 text-xs">Reset</button></div></div>
       </div>}
       {avatarError && <div className="panel-glass absolute bottom-[68px] right-4 max-w-[300px] rounded-xl px-3 py-2 text-xs text-rose-200 sm:right-6">{avatarError}</div>}
     </>}
