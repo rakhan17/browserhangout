@@ -7,6 +7,21 @@ import { compressAvatar } from './utils/avatar'
 const readStorage = (key) => { try { return localStorage.getItem(key) || '' } catch { return '' } }
 const savedName = readStorage('browserhangout-name')
 const savedAvatar = readStorage('browserhangout-avatar')
+const EMOTES = ['👋', '❤️', '😂', '🔥', '😭']
+function VirtualJoystick({ onChange }) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const active = useRef(false)
+  const move = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const dx = event.clientX - rect.left - rect.width / 2
+    const dy = event.clientY - rect.top - rect.height / 2
+    const limit = rect.width * .34, length = Math.hypot(dx, dy), scale = length > limit ? limit / length : 1
+    const x = dx * scale, y = dy * scale
+    setOffset({ x, y }); onChange({ x: x / limit, y: y / limit })
+  }
+  const stop = () => { active.current = false; setOffset({ x: 0, y: 0 }); onChange({ x: 0, y: 0 }) }
+  return <div className="joystick" onPointerDown={e => { active.current = true; e.currentTarget.setPointerCapture(e.pointerId); move(e) }} onPointerMove={e => active.current && move(e)} onPointerUp={stop} onPointerCancel={stop}><div className="joystick-knob" style={{ transform: `translate(${offset.x}px,${offset.y}px)` }}/></div>
+}
 
 export default function App() {
   const [name, setName] = useState(savedName)
@@ -45,7 +60,7 @@ export default function App() {
   const addChat = useCallback((message) => {
     setMessages(old => [...old.slice(-49), message])
   }, [])
-  const sendPosition = useCallback((x, y, moving) => { localPosition.current = { x, y }; network.current?.sendPosition(x, y, moving) }, [])
+  const sendPosition = useCallback((x, y, moving, fling) => { localPosition.current = { x, y }; network.current?.sendPosition(x, y, moving, fling) }, [])
 
   const openChat = useCallback(() => {
     isChatOpenRef.current = true
