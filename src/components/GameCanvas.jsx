@@ -53,7 +53,7 @@ export default function GameCanvas({joined,player,players,localChat,safeMode,isC
     resize();const observer=new ResizeObserver(resize);observer.observe(canvas);if(!mapRef.current)mapRef.current=buildMap()
     const drawPlayer=(p,id,x,y)=>{
       const ghost=Boolean(p.ghostMode),privateProfile=Boolean(p.safeMode),admin=Boolean(p.isAdmin)&&!ghost
-      const img=(!safeRef.current&&!ghost&&!privateProfile)?avatarRef.current.get(id):null
+      const img=(!ghost&&!privateProfile)?avatarRef.current.get(id):null
       ctx.save();ctx.translate(x,y);ctx.scale(clamp(Number(p.scale)||1,.08,8),clamp(Number(p.scale)||1,.08,8))
       if(p.fling)ctx.rotate(Math.sin(elapsed*20)*.55)
       ctx.fillStyle='rgba(19,31,24,.2)';ctx.beginPath();ctx.ellipse(2,13,18,7,0,0,Math.PI*2);ctx.fill()
