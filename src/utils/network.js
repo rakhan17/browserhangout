@@ -11,7 +11,7 @@ export function detectRegion() {
   return known[city] || (zone.startsWith('Asia/')?'ID':zone.startsWith('Europe/')?'EU':zone.startsWith('America/')?'US':'XX')
 }
 export function regionFlag(code='XX') {
-  if (!/^[A-Z]{2}$/.test(code)) return '🌐'
+  if (!/^[A-Z]{2}$/.test(code) || code === 'XX') return '🌐'
   return String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0)))
 }
 export function connectRoom({name,avatar='',isAdmin=false,onPlayers,onChat,onStatus,onLocalId,onAdminCommand}) {
