@@ -244,6 +244,13 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
   }, [isChatOpenRef])
 
   useEffect(() => {
+    if (player?.teleportAt) {
+      positionRef.current.x = Number.isFinite(player.x) ? player.x : positionRef.current.x
+      positionRef.current.y = Number.isFinite(player.y) ? player.y : positionRef.current.y
+    }
+  }, [player?.teleportAt])
+
+  useEffect(() => {
     const active = new Set()
     const decode = async (id, source) => {
       if (!source) { avatarCacheRef.current.delete(id); avatarSourceRef.current.delete(id); return }
