@@ -247,8 +247,8 @@ export default function App() {
           </div>
         </div>
         <label className="mb-2 block text-xs font-bold uppercase tracking-[.13em] text-[#c2cdbf]" htmlFor="player-name">Nama pemain</label>
-        <input id="player-name" maxLength={16} value={name} onChange={event => setName(event.target.value)} onKeyDown={event => event.key === 'Enter' && connect()} placeholder="What should we call you?" className="h-12 w-full rounded-xl border border-white/10 bg-[#0c160f]/70 px-4 text-sm text-white outline-none transition placeholder:text-[#718071] focus:border-[#b4d59c]/70 focus:ring-2 focus:ring-[#b4d59c]/10"/>
-        <div className="mt-2 flex justify-between text-[11px] text-[#899a89]"><span>Saved on this device only.</span><span>{name.length}/16</span></div>
+        <input id="player-name" maxLength={32} value={name} onChange={event => setName(event.target.value)} onKeyDown={event => event.key === 'Enter' && connect()} placeholder="What should we call you?" className="h-12 w-full rounded-xl border border-white/10 bg-[#0c160f]/70 px-4 text-sm text-white outline-none transition placeholder:text-[#718071] focus:border-[#b4d59c]/70 focus:ring-2 focus:ring-[#b4d59c]/10"/>
+        <div className="mt-2 flex justify-between text-[11px] text-[#899a89]"><span>Saved on this device only.</span><span>{name.length}/32</span></div>
         {avatarError && <p className="mt-3 text-xs text-rose-300">{avatarError}</p>}
         <button onClick={connect} disabled={!name.trim()} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d9e9c7] text-sm font-extrabold text-[#233b29] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">Masuk Taman <ArrowUpRight size={17}/></button>
         <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-[#8fa08e]"><span className="h-1.5 w-1.5 rounded-full bg-[#9cce85]"/> No account · No database · Just hang out</div>
@@ -294,7 +294,7 @@ export default function App() {
         <div><p className="text-xs font-bold">{ghostMode ? '?' : localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{ghostMode ? '' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region)}</p></div>
       </div>
 
-      <div className="absolute bottom-4 right-4 flex flex-wrap items-center justify-end gap-2 sm:bottom-6 sm:right-6">
+      <div className="absolute bottom-40 right-3 flex max-w-[62vw] flex-wrap items-center justify-end gap-1.5 sm:bottom-6 sm:right-6 sm:max-w-none sm:gap-2">
         <div className="panel-glass hidden items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] text-[#c0cdbd] sm:flex"><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">WASD</kbd> Gerak <span className="mx-1 text-white/20">·</span><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">/</kbd> Chat</div>
         <button onClick={() => avatarInputRef.current?.click()} disabled={avatarBusy} className="panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-[#e3e9df] hover:bg-white/10 disabled:opacity-50"><Camera size={14}/>{avatarBusy ? 'Memproses…' : 'Ganti Avatar'}</button>
         <button onClick={() => setAdminPanel(true)} className="panel-glass rounded-xl px-3 py-2.5 text-[11px] font-semibold text-amber-200"><Settings size={14}/> Admin</button>
@@ -305,7 +305,7 @@ export default function App() {
       <div className="mobile-controls md:hidden">
         <VirtualJoystick onChange={setMoveVector}/>
         <div className="mobile-actions">
-          <button className={`action-round ${sprinting ? 'active' : ''}`} onPointerDown={e => { e.preventDefault(); setSprinting(true) }} onPointerUp={() => setSprinting(false)} onPointerCancel={() => setSprinting(false)}>RUN</button>
+          <button className={`action-round ${sprinting ? 'active' : ''}`} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setSprinting(true) }} onPointerUp={() => setSprinting(false)} onPointerCancel={() => setSprinting(false)}>RUN</button>
           <button className="action-round" onClick={openChat}><MessageCircle size={19}/></button>
         </div>
       </div>
@@ -315,12 +315,12 @@ export default function App() {
         <div className="mb-3 flex gap-2"><input type="number" min="0.08" max="8" step="0.05" value={selfScale} onChange={e => setSelfScale(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-black/30 px-3 text-xs outline-none"/><button onClick={applySelfScale} className="rounded-lg bg-[#d8c18f] px-3 text-xs font-bold text-[#292216]">Set</button><button onClick={() => { setSelfScale('1'); setLocalPlayer(p => ({...p,scale:1})); network.current?.updateProfile({scale:1}) }} className="rounded-lg border border-white/15 px-3 text-xs">Reset</button></div>
         <button onClick={toggleGhostMode} className={`flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-xs font-semibold ${ghostMode ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-white/5'}`}><Ghost size={16}/> Ghost Mode {ghostMode ? 'ON' : 'OFF'}</button>
       </div>}
-      {adminTarget && localPlayer.isAdmin && <div className="panel-glass absolute left-1/2 top-1/2 z-30 w-[min(260px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-amber-300/40 p-3 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-amber-300">♛ Admin · {adminTarget.name}</p><button onClick={() => setAdminTarget(null)} className="rounded p-1 text-white/60 hover:bg-white/10"><X size={14}/></button></div>
+      {adminTarget && localPlayer.isAdmin && <div className="panel-glass absolute left-1/2 top-1/2 z-30 w-[min(260px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#b99a62]/40 p-3 shadow-2xl">
+        <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-[#e8d19a]">♛ Admin · {adminTarget.name}</p><button onClick={() => setAdminTarget(null)} className="rounded p-1 text-white/60 hover:bg-white/10"><X size={14}/></button></div>
         <div className="grid grid-cols-2 gap-2">
           {[
             ['jail','Kurung'],['release','Bebaskan'],['grab','Seret'],['ungrab','Lepas'],['fling','Troll'],['freeze','Bekukan 10s'],['summon','Teleport ke saya']
-          ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? localPosition.current : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-amber-300/50 hover:bg-amber-300/10">{label}</button>)}
+          ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? localPosition.current : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-[#b99a62]/50 hover:bg-[#b99a62]/10">{label}</button>)}
         </div>
         <div className="mt-3 rounded-xl border border-white/10 bg-black/15 p-3"><p className="mb-2 text-xs font-bold">Ukuran target (×)</p><div className="flex gap-2"><input type="number" min="0.08" max="8" step="0.05" value={targetScale} onChange={e => setTargetScale(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-black/30 px-3 text-xs outline-none"/><button onClick={applyTargetScale} className="rounded-lg bg-[#d8c18f] px-3 text-xs font-bold text-[#292216]">Set</button><button onClick={() => adminAction('resetScale')} className="rounded-lg border border-white/15 px-3 text-xs">Reset</button></div></div>
       </div>}
