@@ -195,7 +195,7 @@ export default function App() {
         </form>}
       </aside>
 
-      {online <= 1 && <div className="panel-glass absolute right-4 top-[calc(min(34vh,300px)+78px)] hidden rounded-xl px-3 py-2 text-[10px] text-[#bdcbb8] sm:block sm:right-6">Buka di tab lain / ajak teman untuk lihat pemain online</div>}
+      {online <= 1 && <div className="panel-glass absolute right-4 top-[min(44vh,380px)] rounded-xl px-3 py-2 text-[10px] text-[#bdcbb8] sm:right-6">Buka di tab lain / ajak teman untuk lihat pemain online</div>}
 
       <div className="panel-glass absolute bottom-4 left-4 flex items-center gap-3 rounded-xl px-3 py-2.5 sm:bottom-6 sm:left-6">
         <div className="avatar-small">{avatar ? <img src={avatar} alt="Your avatar"/> : <span>?</span>}</div>
