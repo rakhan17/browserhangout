@@ -21,7 +21,8 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
   const pongAction = room.makeAction('pong')
   const adminAction = room.makeAction('adminCmd')
   const region = detectRegion()
-  const peers = new Map()\n  const grabbedTargets = new Set()
+  const peers = new Map()
+  const grabbedTargets = new Set()
   const pendingPings = new Map()
   const spawn = getSpawnPoint()
   let localId = ''
@@ -88,7 +89,8 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
     if (data.type === 'grab') { local.grabbedBy = peerId; local.jailed = true }
     if (data.type === 'ungrab') { local.grabbedBy = ''; local.jailed = false }
     if (data.type === 'fling') { local.jailed = false; local.grabbedBy = ''; local.fling = { vx: (Math.random() - .5) * 950, vy: -500 - Math.random() * 500 } }
-    if (data.type === 'summon' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 34; local.y = data.y + 12 }\n    if (data.type === 'drag' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 28; local.y = data.y + 18 }
+    if (data.type === 'summon' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 34; local.y = data.y + 12 }
+    if (data.type === 'drag' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 28; local.y = data.y + 18 }
     stateAction.send(stateSnapshot()); emit()
   })
 
@@ -120,7 +122,9 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
   const updateAvatar = nextAvatar => { local.avatar = nextAvatar || ''; avatarAction.send({ avatar: local.avatar }); emit() }
   const sendAdminCommand = (target, type, extra = {}) => {
     if (!isAdmin || !target) return
-    adminAction.send({ target, type, ...extra }, { target })\n    if (type === 'grab') grabbedTargets.add(target)\n    if (type === 'ungrab' || type === 'release') grabbedTargets.delete(target)
+    adminAction.send({ target, type, ...extra }, { target })
+    if (type === 'grab') grabbedTargets.add(target)
+    if (type === 'ungrab' || type === 'release') grabbedTargets.delete(target)
   }
   const sendEmote = emoji => { local.emote = emoji; local.emoteUntil = Date.now() + 3000; stateAction.send(stateSnapshot()); emit() }
   const heartbeatTimer = setInterval(() => stateAction.send(stateSnapshot()), 3000)
