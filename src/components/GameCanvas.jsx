@@ -289,7 +289,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
         ctx.fillStyle = '#fff'; ctx.font = '800 17px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1)
       }
       const ping = p.ping
-      const pingLabel = ping == null ? 'Solo' : Math.round(ping) + 'ms'
+      const pingLabel = ping == null ? (id === '__self__' && remoteRef.current.size === 0 ? 'Solo' : '—') : Math.round(ping) + 'ms'
       const label = (p.name || 'Guest') + '  •  ' + (p.region || 'GLOBAL') + '  •  ' + pingLabel
       ctx.font = '700 11px "DM Sans", sans-serif'
       const width = Math.min(250, ctx.measureText(label).width + 22)
