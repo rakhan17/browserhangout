@@ -124,7 +124,49 @@ export default function App() {
     closeChat()
   }
 
-  const onAvatarFile = async (event) => {
+  const toggleSafeMode = () => {
+    const next = !safeMode
+    setSafeMode(next)
+    const profile = next
+      ? { name: 'GUEST#' + Math.floor(1000 + Math.random() * 9000), region: '', avatar: '', safeMode: true }
+      : { name: originalName.current, region: detectRegion(), avatar: originalAvatar.current, safeMode: false }
+    setLocalPlayer(previous => ({ ...previous, ...profile }))
+    network.current?.updateProfile(profile)
+  }
+  const toggleGhostMode = () => {
+    const next = !ghostMode
+    setGhostMode(next)
+    setLocalPlayer(previous => ({ ...previous, ghostMode: next }))
+    network.current?.updateProfile({ ghostMode: next })
+  }
+  const applySelfScale = () => {
+    const scale = Number(selfScale)
+    if (!Number.isFinite(scale) || scale <= 0 || scale > 8) return
+    setLocalPlayer(previous => ({ ...previous, scale }))
+    network.current?.updateProfile({ scale })
+  }
+  const applyTargetScale = () => {
+    const scale = Number(targetScale)
+    if (!adminTarget || !Number.isFinite(scale) || scale <= 0 || scale > 8) return
+    network.current?.sendAdminCommand(adminTarget.id, 'setScale', { scale })
+    setAdminTarget(null)
+  }
+  const adminAction = (type, extra = {}) => {
+    if (!adminTarget) return
+    network.current?.sendAdminCommand(adminTarget.id, type, extra)
+    setAdminTarget(null)
+  }
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const root = document.documentElement
+        if (root.requestFullscreen) await root.requestFullscreen()
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen()
+      } else if (document.exitFullscreen) await document.exitFullscreen()
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen()
+    } catch {}
+  }
+\n  const onAvatarFile = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
@@ -164,7 +206,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [joined, openChat, closeChat])
 
-  useEffect(() => () => network.current?.close(), [])
+  useEffect(() => () => network.current?.close(), [])\n  useEffect(() => { const update = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement)); document.addEventListener('fullscreenchange', update); document.addEventListener('webkitfullscreenchange', update); return () => { document.removeEventListener('fullscreenchange', update); document.removeEventListener('webkitfullscreenchange', update) } }, [])
 
   const online = players.length + (joined ? 1 : 0)
   const statusLabel = status === 'connected' ? 'Connected' : status === 'connecting' ? 'Finding people…' : status === 'relay-error' ? 'Relay unavailable' : status === 'full' ? 'Room is full' : status === 'solo' ? 'Solo' : 'Offline'
