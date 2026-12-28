@@ -10,7 +10,7 @@ function rounded(ctx, x, y, w, h, r) {
   ctx.roundRect(x, y, w, h, r)
 }
 function drawBuilding(ctx, b) {
-  const isHome = b.kind === 'home'
+  const isHome = b.kind === 'home' || b.kind === 'cafe'
   ctx.save()
   if (isHome) {
     ctx.fillStyle = '#7e9a70'
@@ -34,6 +34,8 @@ function drawBuilding(ctx, b) {
     ctx.fillStyle = '#c7a0a0'; ctx.fillRect(b.x + b.w / 2 - 35, b.y + b.h - 62, 70, 42)
     ctx.fillStyle = '#f0e2d2'; ctx.fillRect(b.x + b.w / 2 - 32, b.y + b.h - 59, 64, 12)
     ctx.fillStyle = '#6d4b35'; ctx.fillRect(b.x + 116, b.y + 44, 8, 28); ctx.fillRect(b.x + 104, b.y + 48, 32, 6)
+    ctx.fillStyle = '#80664d'; ctx.fillRect(b.x + 42, b.y + 94, 13, 13); ctx.fillRect(b.x + 78, b.y + 94, 13, 13); ctx.fillRect(b.x + 170, b.y + 96, 13, 13); ctx.fillRect(b.x + 204, b.y + 96, 13, 13)
+    if (b.kind === 'cafe') { ctx.fillStyle = '#f2e5c9'; ctx.fillRect(b.x + 100, b.y + 18, 30, 12); ctx.fillStyle = '#8c5c43'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('CAFE', b.x + 115, b.y + 27) }
   } else {
     ctx.fillStyle = b.roof
     rounded(ctx, b.x + 8, b.y + 8, b.w - 16, b.h - 16, isHome ? 6 : 8); ctx.fill()
