@@ -77,10 +77,10 @@ export const ROADS = [
   { x: 3180, y: 2120, w: 1100, h: 88 }
 ]
 export const COLLIDERS = BUILDINGS.map(b => ({ x: b.x - 10, y: b.y - 10, w: b.w + 20, h: b.h + 20 }))
-export const FOUNTAIN = { x: 2400, y: 1740, r: 72 }
+export const FOUNTAIN = { x: 2400, y: 1740, r: 72 }\nexport const DOCK = { x: 3750, y: 3190, w: 180, h: 360 }
 
 export function isWalkable(x, y, radius = 14) {
-  if (x < COAST.landLeft + radius || y < COAST.landTop + radius || x > COAST.landRight - radius || y > COAST.landBottom - radius) return false
+  const onDock = x >= DOCK.x + radius && x <= DOCK.x + DOCK.w - radius && y >= DOCK.y + radius && y <= DOCK.y + DOCK.h - radius\n  if (!onDock && (x < COAST.landLeft + radius || y < COAST.landTop + radius || x > COAST.landRight - radius || y > COAST.landBottom - radius)) return false
   for (const r of COLLIDERS) {
     const nearestX = Math.max(r.x, Math.min(x, r.x + r.w))
     const nearestY = Math.max(r.y, Math.min(y, r.y + r.h))
