@@ -328,6 +328,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       ctx.save()
       ctx.translate(x, y)
       ctx.scale(p.scale || 1, p.scale || 1)
+      if (p.fling) ctx.rotate(Math.sin(Date.now() / 55) * .72)
       ctx.fillStyle = 'rgba(24,34,29,.22)'
       ctx.beginPath(); ctx.ellipse(2, 12, 18, 8, 0, 0, Math.PI * 2); ctx.fill()
       if (image && image.complete && image.naturalWidth > 0) {
@@ -341,6 +342,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
         ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
         ctx.fillStyle = '#fff'; ctx.font = '800 17px Manrope, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1)
       }
+      if (p.fling) { ctx.font = 'bold 15px sans-serif'; ctx.fillStyle = '#f8e7a1'; ctx.fillText('✦', -23, -20); ctx.fillText('✧', 22, 18) }
       const ping = id === '__self__' ? p.avgPing : p.ping
       const pingLabel = ping == null ? (id === '__self__' ? 'ONLINE' : '—') : Math.round(ping) + 'ms'
       const label = (p.name || 'Guest') + '   •   ' + (p.region || 'GLOBAL') + '   •   ' + pingLabel
@@ -349,7 +351,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       if (p.isAdmin) { ctx.shadowColor = '#facc15'; ctx.shadowBlur = 13; ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.5 }
       ctx.fillStyle = p.isAdmin ? 'rgba(43,34,12,.94)' : 'rgba(26,39,31,.88)'
       rounded(ctx, -width / 2, -46, width, 22, 8); ctx.fill(); if (p.isAdmin) ctx.stroke()
-      ctx.fillStyle = '#f3f4ec'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillStyle = p.isAdmin ? '#facc15' : '#f3f4ec'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       ctx.fillText(label, 0, -35, width - 15)
       ctx.shadowBlur = 0
       ctx.fillStyle = pingColor(ping); ctx.beginPath(); ctx.arc(width / 2 - 8, -35, 3, 0, Math.PI * 2); ctx.fill()
