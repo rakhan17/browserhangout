@@ -102,6 +102,26 @@ function buildMapCache() {
     ctx.beginPath(); ctx.ellipse(x, y, 8 + (i % 4) * 3, 2, (i % 5) * .2, 0, Math.PI * 2); ctx.fill()
   }
 
+  // Soft lawn texture and small flower clusters, kept away from roads/building footprints.
+  for (let i = 0; i < 620; i++) {
+    const x = 360 + (i * 137) % 4070, y = 360 + (i * 83) % 2350
+    const onRoad = ROADS.some(r => x > r.x - 20 && x < r.x + r.w + 20 && y > r.y - 20 && y < r.y + r.h + 20)
+    const onBuilding = BUILDINGS.some(b => x > b.x - 25 && x < b.x + b.w + 25 && y > b.y - 25 && y < b.y + b.h + 25)
+    if (onRoad || onBuilding) continue
+    ctx.fillStyle = i % 3 ? 'rgba(225,239,195,.12)' : 'rgba(57,104,64,.13)'
+    ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2); ctx.fill()
+    if (i % 29 === 0) {
+      ctx.fillStyle = ['#f0d9a0', '#e7b7a9', '#e9e5cf'][i % 3]
+      ctx.beginPath(); ctx.arc(x + 4, y - 3, 2.2, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+  // Residential parking bays beside the upper neighbourhood street.
+  ctx.strokeStyle = 'rgba(244,240,218,.62)'; ctx.lineWidth = 3
+  for (let x = 3300; x < 4260; x += 48) {
+    ctx.beginPath(); ctx.moveTo(x, 630); ctx.lineTo(x, 660); ctx.stroke()
+  }
+  ctx.beginPath(); ctx.moveTo(3290, 630); ctx.lineTo(4270, 630); ctx.stroke()
+
   // Residential garden plots and clean road grid.
   for (const b of BUILDINGS.filter(item => item.kind === 'home')) drawBuilding(ctx, b)
   for (const road of ROADS) {
