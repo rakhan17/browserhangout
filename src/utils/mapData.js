@@ -7,9 +7,10 @@ export const COAST = Object.freeze({ landLeft: 80, landTop: 80, landRight: 2520,
 export const BUILDINGS = []
 export const INTERIOR_BUILDINGS = []
 export const ALL_TREES = [
-  ...Array.from({length:18},(_,i)=>({id:'tree-n-'+i,x:500+(i%6)*320,y:620+Math.floor(i/6)*500,r:24+(i%3)*4})),
-  ...Array.from({length:12},(_,i)=>({id:'tree-s-'+i,x:430+(i%6)*350,y:1450+(Math.floor(i/6)*90),r:25+(i%3)*3}))
-]
+  [300,330],[650,300],[980,280],[1620,280],[1950,330],[2300,360],
+  [280,760],[280,1160],[2320,760],[2320,1160],
+  [380,1510],[760,1600],[1120,1660],[1480,1660],[1840,1580],[2220,1510]
+].map(([x,y],id)=>({id,x,y,r:26+(id%3)*3}))
 export const BENCHES = [
   {x:1070,y:770,a:Math.PI/2},{x:1530,y:770,a:Math.PI/2},
   {x:1070,y:1130,a:Math.PI/2},{x:1530,y:1130,a:Math.PI/2},
