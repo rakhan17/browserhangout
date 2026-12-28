@@ -81,7 +81,8 @@ export const FOUNTAIN = { x: 2400, y: 1740, r: 72 }
 export const DOCK = { x: 3750, y: 3190, w: 180, h: 360 }
 
 export function isWalkable(x, y, radius = 14) {
-  const onDock = x >= DOCK.x + radius && x <= DOCK.x + DOCK.w - radius && y >= DOCK.y + radius && y <= DOCK.y + DOCK.h - radius\n  if (!onDock && (x < COAST.landLeft + radius || y < COAST.landTop + radius || x > COAST.landRight - radius || y > COAST.landBottom - radius)) return false
+  const onDock = x >= DOCK.x + radius && x <= DOCK.x + DOCK.w - radius && y >= DOCK.y + radius && y <= DOCK.y + DOCK.h - radius
+  if (!onDock && (x < COAST.landLeft + radius || y < COAST.landTop + radius || x > COAST.landRight - radius || y > COAST.landBottom - radius)) return false
   for (const r of COLLIDERS) {
     const nearestX = Math.max(r.x, Math.min(x, r.x + r.w))
     const nearestY = Math.max(r.y, Math.min(y, r.y + r.h))
