@@ -351,10 +351,10 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       if (p.isAdmin) { ctx.shadowColor = '#facc15'; ctx.shadowBlur = 13; ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.5 }
       ctx.fillStyle = p.isAdmin ? 'rgba(43,34,12,.94)' : 'rgba(26,39,31,.88)'
       rounded(ctx, -width / 2, -46, width, 22, 8); ctx.fill(); if (p.isAdmin) ctx.stroke()
-      ctx.fillStyle = p.isAdmin ? '#facc15' : '#f3f4ec'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillStyle = p.isAdmin ? '#facc15' : (id === '__self__' && ping == null ? '#79c98d' : '#f3f4ec'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       ctx.fillText(label, 0, -35, width - 15)
       ctx.shadowBlur = 0
-      ctx.fillStyle = pingColor(ping); ctx.beginPath(); ctx.arc(width / 2 - 8, -35, 3, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = id === '__self__' && ping == null ? '#79c98d' : pingColor(ping); ctx.beginPath(); ctx.arc(width / 2 - 8, -35, 3, 0, Math.PI * 2); ctx.fill()
 
       if (p.isAdmin) {
         ctx.fillStyle = '#facc15'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'
