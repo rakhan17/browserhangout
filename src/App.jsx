@@ -260,6 +260,13 @@ export default function App() {
         </div>
         <div className="panel-glass flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#dce8d9]"><span className={`h-2 w-2 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'connecting' ? 'animate-pulse bg-amber-300' : 'bg-rose-400'}`}/>{statusLabel}</div>
       </header>
+      <div className="absolute right-3 top-3 z-30 flex gap-1.5 sm:right-6 sm:top-6">
+        <button onClick={() => setChatPanel(v => !v)} className="icon-button" aria-label="Toggle chat"><MessageCircle size={16}/></button>
+        <button onClick={() => setMapVisible(v => !v)} className="icon-button" aria-label="Toggle map"><MapIcon size={16}/></button>
+        <button onClick={() => setEmotePanel(v => !v)} className="icon-button" aria-label="Toggle emotes"><Smile size={16}/></button>
+        <button onClick={toggleFullscreen} className="icon-button" aria-label="Fullscreen">{fullscreen ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button>
+      </div>
+      {emotePanel && <div className="panel-glass absolute right-3 top-14 z-30 flex gap-1 rounded-xl p-2 sm:right-6">{EMOTES.map(emoji => <button key={emoji} onClick={() => network.current?.sendEmote(emoji)} className="rounded-lg p-2 text-xl hover:bg-white/10">{emoji}</button>)}</div>}
 
       <aside className={`panel-glass absolute right-3 top-14 z-20 w-[min(350px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl sm:right-6 sm:top-6 ${chatPanel ? 'flex' : 'hidden md:flex'}`}>
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -282,8 +289,8 @@ export default function App() {
       {online <= 1 && <div className="panel-glass absolute right-4 top-[min(44vh,380px)] rounded-xl px-3 py-2 text-[10px] text-[#bdcbb8] sm:right-6">Buka di tab lain / ajak teman untuk lihat pemain online</div>}
 
       <div className="panel-glass absolute bottom-4 left-4 flex items-center gap-3 rounded-xl px-3 py-2.5 sm:bottom-6 sm:left-6">
-        <div className="avatar-small">{avatar ? <img src={avatar} alt="Your avatar"/> : <span>?</span>}</div>
-        <div><p className="text-xs font-bold">{localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{localPlayer.region} · {localPlayer.avgPing != null ? localPlayer.avgPing + 'ms avg' : 'ONLINE'}</p></div>
+        <div className="avatar-small">{safeMode || ghostMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}</div>
+        <div><p className="text-xs font-bold">{ghostMode ? '?' : localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{ghostMode ? 'GHOST' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region)}</p></div>
       </div>
 
       <div className="absolute bottom-4 right-4 flex flex-wrap items-center justify-end gap-2 sm:bottom-6 sm:right-6">
