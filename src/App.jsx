@@ -166,7 +166,8 @@ export default function App() {
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen()
     } catch {}
   }
-\n  const onAvatarFile = async (event) => {
+
+  const onAvatarFile = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
@@ -206,12 +207,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [joined, openChat, closeChat])
 
-  useEffect(() => () => network.current?.close(), [])\n  useEffect(() => { const update = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement)); document.addEventListener('fullscreenchange', update); document.addEventListener('webkitfullscreenchange', update); return () => { document.removeEventListener('fullscreenchange', update); document.removeEventListener('webkitfullscreenchange', update) } }, [])
+  useEffect(() => () => network.current?.close(), [])
+  useEffect(() => { const update = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement)); document.addEventListener('fullscreenchange', update); document.addEventListener('webkitfullscreenchange', update); return () => { document.removeEventListener('fullscreenchange', update); document.removeEventListener('webkitfullscreenchange', update) } }, [])
 
   const online = players.length + (joined ? 1 : 0)
   const statusLabel = status === 'connected' ? 'Connected' : status === 'connecting' ? 'Finding people…' : status === 'relay-error' ? 'Relay unavailable' : status === 'full' ? 'Room is full' : status === 'solo' ? 'Solo' : 'Offline'
 
-  return <main className="relative h-full w-full overflow-hidden bg-[#17251a]">
+  return <main className="relative h-[100dvh] w-full overflow-hidden bg-[#17251a]">
     <GameCanvas
       joined={joined}
       player={localPlayer}
@@ -255,7 +257,7 @@ export default function App() {
         <div className="panel-glass flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#dce8d9]"><span className={`h-2 w-2 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'connecting' ? 'animate-pulse bg-amber-300' : 'bg-rose-400'}`}/>{statusLabel}</div>
       </header>
 
-      <aside className="panel-glass absolute right-4 top-4 flex w-[min(350px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl sm:right-6 sm:top-6">
+      <aside className={`panel-glass absolute right-3 top-14 z-20 w-[min(350px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl sm:right-6 sm:top-6 ${chatPanel ? 'flex' : 'hidden md:flex'}`}>
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#d5e8c2]"/><span className="text-xs font-bold">Global chat</span></div>
           <div className="flex items-center gap-2 text-[11px] text-[#b8c7b5]"><Users size={13}/><span>{online} Online</span>
@@ -283,7 +285,7 @@ export default function App() {
       <div className="absolute bottom-4 right-4 flex flex-wrap items-center justify-end gap-2 sm:bottom-6 sm:right-6">
         <div className="panel-glass hidden items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] text-[#c0cdbd] sm:flex"><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">WASD</kbd> Gerak <span className="mx-1 text-white/20">·</span><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">/</kbd> Chat</div>
         <button onClick={() => avatarInputRef.current?.click()} disabled={avatarBusy} className="panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-[#e3e9df] hover:bg-white/10 disabled:opacity-50"><Camera size={14}/>{avatarBusy ? 'Memproses…' : 'Ganti Avatar'}</button>
-        <button onClick={() => setSafeMode(value => !value)} aria-pressed={safeMode} className={`panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold ${safeMode ? 'text-[#d8e9c8]' : 'text-[#e3e9df]'} hover:bg-white/10`}>{safeMode ? <ShieldOff size={14}/> : <ShieldCheck size={14}/>}Mode Aman {safeMode ? 'On' : 'Off'}</button>
+        <button onClick={toggleSafeMode} aria-pressed={safeMode} className={`panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold ${safeMode ? 'text-[#d8e9c8]' : 'text-[#e3e9df]'} hover:bg-white/10`}>{safeMode ? <ShieldOff size={14}/> : <ShieldCheck size={14}/>}Mode Aman {safeMode ? 'On' : 'Off'}</button>
         <button onClick={leave} className="panel-glass rounded-xl px-3.5 py-2.5 text-[11px] font-bold text-[#e3e9df] transition hover:bg-rose-950/70">Leave</button>
       </div>
       {adminTarget && localPlayer.isAdmin && <div className="panel-glass absolute left-1/2 top-1/2 z-30 w-[min(260px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-amber-300/40 p-3 shadow-2xl">
