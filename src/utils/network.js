@@ -1,7 +1,7 @@
 import { joinRoom } from 'trystero'
 import { getSpawnPoint } from './mapData'
 
-export const ROOM_ID = 'browserhangout-global-v1'
+export const ROOM_ID = 'browserhangout-global-v4'
 const APP_ID = 'rakhan17/browserhangout'
 const MAX_CHAT = 180
 export function detectRegion() {
