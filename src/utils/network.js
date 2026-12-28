@@ -56,6 +56,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
     if (typeof data.chatText === 'string') p.chatText = data.chatText.slice(0, 120)
     if (Number.isFinite(Number(data.chatExpiresAt))) p.chatExpiresAt = Number(data.chatExpiresAt)
     p.lastSeen = Date.now()
+    onStatus('connected')
     emit()
   }
 
