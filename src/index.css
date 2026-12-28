@@ -65,3 +65,21 @@ button { cursor: pointer; }
   .minimap-wrap { left: 12px; bottom: 84px; width: 150px; padding: 6px; }
   .minimap-canvas { width: 138px; height: 96px; }
 }
+
+html, body, #root { height: 100%; min-height: 100%; }
+.game-canvas { touch-action: none; overscroll-behavior: none; }
+.icon-button { display:flex; width:36px; height:36px; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.14); border-radius:11px; background:rgba(18,29,22,.86); color:#e9eee5; backdrop-filter:blur(14px); box-shadow:0 8px 24px rgba(0,0,0,.2); }
+.icon-button:active { transform:scale(.96); }
+.joystick { position:absolute; left:18px; bottom:22px; width:132px; height:132px; border:1px solid rgba(255,255,255,.24); border-radius:50%; background:rgba(18,29,22,.28); backdrop-filter:blur(8px); touch-action:none; display:flex; align-items:center; justify-content:center; }
+.joystick::before { content:""; position:absolute; width:68%; height:68%; border:1px solid rgba(255,255,255,.12); border-radius:50%; }
+.joystick-knob { position:absolute; width:48px; height:48px; border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(220,235,207,.72); box-shadow:0 5px 18px rgba(0,0,0,.28); pointer-events:none; }
+.mobile-controls { position:absolute; inset:0; z-index:12; pointer-events:none; }
+.mobile-controls > * { pointer-events:auto; }
+.mobile-actions { position:absolute; right:18px; bottom:28px; display:flex; flex-direction:column; gap:12px; }
+.action-round { width:56px; height:56px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid rgba(255,255,255,.22); background:rgba(18,29,22,.78); color:#f3f4ed; font-size:11px; font-weight:800; backdrop-filter:blur(12px); touch-action:none; }
+.action-round.active { background:rgba(196,169,112,.8); color:#201a10; }
+@media (max-width:767px) {
+  .minimap-wrap { left:12px; bottom:168px; width:132px; padding:5px; }
+  .minimap-canvas { width:120px; height:84px; }
+  .chat-scroll { max-height:28dvh; }
+}
