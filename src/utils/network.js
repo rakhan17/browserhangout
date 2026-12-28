@@ -34,7 +34,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
   let closed = false
 
   const local = { id: '', name, region, x: spawn.x, y: spawn.y, ping: null, avatar, chatText: '', chatExpiresAt: 0 }
-  const emit = () => onPlayers({ local: { ...local }, players: [...peers.values()] })
+  const emit = () => onPlayers({ local: { ...local }, players: [...peers.values()] })\n  const stateSnapshot = () => { const { avatar: ignoredAvatar, ...snapshot } = local; return snapshot }
   const ensurePeer = (peerId) => {
     if (!peers.has(peerId)) peers.set(peerId, {
       id: peerId, name: 'Guest', region: 'GLOBAL', x: spawn.x, y: spawn.y,
@@ -98,7 +98,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
   })
 
   room.onPeerJoin(({ peerId }) => {
-    stateAction.send({ ...local }, { target: peerId })
+    stateAction.send(stateSnapshot(), { target: peerId })
     if (local.avatar) avatarAction.send({ avatar: local.avatar }, { target: peerId })
     onStatus('connected')
   })
@@ -124,7 +124,7 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
     const now = performance.now()
     if (now - lastPositionSent >= 50) {
       lastPositionSent = now
-      stateAction.send({ ...local, avatar: undefined })
+      stateAction.send(stateSnapshot())
     }
   }
   const sendMessage = (text) => {
