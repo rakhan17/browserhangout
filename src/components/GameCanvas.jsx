@@ -272,7 +272,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
     const map = remoteRef.current
     for (const peer of players) {
       const existing = map.get(peer.id)
-      if (existing) Object.assign(existing, peer, { targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
+      if (existing) Object.assign(existing, peer, { x: existing.x, y: existing.y, targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
       else map.set(peer.id, { ...peer, x: peer.targetX ?? peer.x, y: peer.targetY ?? peer.y, targetX: peer.targetX ?? peer.x, targetY: peer.targetY ?? peer.y })
     }
     for (const id of map.keys()) if (!players.some(peer => peer.id === id)) map.delete(id)
@@ -437,6 +437,14 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       } else {
         pos.x = getSpawnPoint().x
         pos.y = getSpawnPoint().y
+      }
+      const fling = playerRef.current?.fling
+      if (fling && joined) {
+        fling.vy += 1200 * dt
+        pos.x += fling.vx * dt; pos.y += fling.vy * dt
+        if (!isWalkable(pos.x, pos.y)) { fling.vx *= -.55; fling.vy *= -.45; pos.x = clamp(pos.x, 180, WORLD.width - 180); pos.y = clamp(pos.y, 180, WORLD.height - 180) }
+        if (Math.abs(fling.vx) + Math.abs(fling.vy) < 90) playerRef.current.fling = null
+        if (Math.random() < .6) particlesRef.current.push({ x: pos.x, y: pos.y + 8, life: .7, kind: 'dust' })
       }
       const cam = cameraRef.current
       const targetX = clamp(pos.x - width / 2, 0, WORLD.width - width)
