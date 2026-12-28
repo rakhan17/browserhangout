@@ -28,7 +28,7 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
   let localId = ''
   let lastPositionSent = 0
   let lastSentX = NaN, lastSentY = NaN, wasMoving = false, closed = false
-  const local = { id: '', name, region, x: spawn.x, y: spawn.y, ping: null, avgPing: null, avatar, isAdmin, emote: '', emoteUntil: 0, jailed: false, frozenUntil: 0, scale: 1, grabbedBy: '', chatText: '', chatExpiresAt: 0 }
+  const local = { id: '', name, region, x: spawn.x, y: spawn.y, ping: null, avgPing: null, avatar, isAdmin, emote: '', emoteUntil: 0, jailed: false, frozenUntil: 0, scale: 1, grabbedBy: '', teleportAt: 0, chatText: '', chatExpiresAt: 0 }
   const emit = () => {
     const pings = [...peers.values()].map(p => p.ping).filter(Number.isFinite)
     local.avgPing = pings.length ? Math.round(pings.reduce((a, b) => a + b, 0) / pings.length) : null
@@ -89,8 +89,8 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
     if (data.type === 'grab') { local.grabbedBy = peerId; local.jailed = true }
     if (data.type === 'ungrab') { local.grabbedBy = ''; local.jailed = false }
     if (data.type === 'fling') { local.jailed = false; local.grabbedBy = ''; local.fling = { vx: (Math.random() - .5) * 950, vy: -500 - Math.random() * 500 } }
-    if (data.type === 'summon' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 34; local.y = data.y + 12 }
-    if (data.type === 'drag' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 28; local.y = data.y + 18 }
+    if (data.type === 'summon' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 34; local.y = data.y + 12; local.teleportAt = Date.now() }
+    if (data.type === 'drag' && Number.isFinite(data.x) && Number.isFinite(data.y)) { local.x = data.x + 28; local.y = data.y + 18; local.teleportAt = Date.now() }
     stateAction.send(stateSnapshot()); emit()
   })
 
