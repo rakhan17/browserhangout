@@ -32,7 +32,7 @@ export default function App() {
   const addChat = useCallback((message) => {
     setMessages(old => [...old.slice(-49), message])
   }, [])
-  const sendPosition = useCallback((x, y) => network.current?.sendPosition(x, y), [])
+  const sendPosition = useCallback((x, y, moving) => network.current?.sendPosition(x, y, moving), [])
 
   const openChat = useCallback(() => {
     isChatOpenRef.current = true
