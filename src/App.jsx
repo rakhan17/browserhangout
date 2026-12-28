@@ -236,7 +236,7 @@ export default function App() {
       <div className="panel-glass my-auto w-full max-w-[440px] rounded-[28px] p-7 sm:p-9">
         <div className="mb-7 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#d7e8c5] text-[#263d2b]"><Leaf size={21}/></div>
-          <div><p className="font-display text-[19px] font-extrabold tracking-tight">BrowserHangout</p><p className="text-[11px] tracking-[.18em] text-[#a9b7a7]">YOUR LITTLE COASTAL CITY</p></div>
+          <div><p className="font-display text-[19px] font-extrabold tracking-tight">BrowserHangout</p><p className="text-[11px] tracking-[.18em] text-[#a9b7a7]">GARDEN HIDEAWAY</p></div>
         </div>
         <div className="mb-6 flex items-center gap-4 rounded-2xl border border-white/10 bg-black/10 p-4">
           <div className="avatar-preview">
