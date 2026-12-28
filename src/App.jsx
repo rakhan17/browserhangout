@@ -81,6 +81,7 @@ export default function App() {
     if (!clean || network.current) return
     document.activeElement?.blur()
     setName(clean)
+    originalName.current = clean; originalAvatar.current = avatar
     try { localStorage.setItem('browserhangout-name', clean) } catch {}
     setLocalPlayer({ name: clean, region: detectRegion(), avatar, ping: null, isAdmin })
     setJoined(true)
@@ -117,7 +118,7 @@ export default function App() {
     if (!text || !network.current) return
     const at = Date.now()
     // Trystero broadcasts only to remote peers; reflect the sender locally first.
-    addChat({ id: crypto.randomUUID(), peerId: localPlayer.id, name: localPlayer.name, region: localPlayer.region, text, at, isAdmin: localPlayer.isAdmin })
+    addChat({ id: crypto.randomUUID(), peerId: localPlayer.id, name: localPlayer.ghostMode ? '?' : localPlayer.name, region: localPlayer.ghostMode || safeMode ? '' : localPlayer.region, text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode, ghostMode: localPlayer.ghostMode, safeMode })
     setLocalChat({ text, expiresAt: at + 6000 })
     network.current.sendMessage(text)
     setChatInput('')
@@ -224,6 +225,9 @@ export default function App() {
       onMove={sendPosition}
       onSelectPlayer={setAdminTarget}
       onEmote={(emoji) => network.current?.sendEmote(emoji)}
+      moveVector={moveVector}
+      sprinting={sprinting}
+      minimapVisible={mapVisible}
     />
     <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#102018]/10 via-transparent to-[#102018]/10" />
 
