@@ -34,7 +34,8 @@ export function connectRoom({ name, avatar = '', onPlayers, onChat, onStatus, on
   let closed = false
 
   const local = { id: '', name, region, x: spawn.x, y: spawn.y, ping: null, avatar, chatText: '', chatExpiresAt: 0 }
-  const emit = () => onPlayers({ local: { ...local }, players: [...peers.values()] })\n  const stateSnapshot = () => { const { avatar: ignoredAvatar, ...snapshot } = local; return snapshot }
+  const emit = () => onPlayers({ local: { ...local }, players: [...peers.values()] })
+  const stateSnapshot = () => { const { avatar: ignoredAvatar, ...snapshot } = local; return snapshot }
   const ensurePeer = (peerId) => {
     if (!peers.has(peerId)) peers.set(peerId, {
       id: peerId, name: 'Guest', region: 'GLOBAL', x: spawn.x, y: spawn.y,
