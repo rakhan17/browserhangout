@@ -368,7 +368,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       mctx.fillStyle = '#e9a18c'
       for (const peer of remoteRef.current.values()) { mctx.beginPath(); mctx.arc(peer.x * sx, peer.y * sy, 2.7, 0, Math.PI * 2); mctx.fill() }
       mctx.strokeStyle = 'rgba(255,255,255,.75)'; mctx.lineWidth = 1
-      mctx.strokeRect(cam.x * sx, cam.y * sy, Math.min(width, canvas.clientWidth) * sx, Math.min(height, canvas.clientHeight) * sy)
+      mctx.strokeRect(cam.x * sx, cam.y * sy, Math.min(WORLD.width, canvas.clientWidth) * sx, Math.min(WORLD.height, canvas.clientHeight) * sy)
     }
 
     const draw = (now) => {
@@ -378,6 +378,7 @@ export default function GameCanvas({ joined, player, players, localChat, safeMod
       elapsed += dt
       const width = canvas.clientWidth, height = canvas.clientHeight
       const pos = positionRef.current
+      if (isChatOpenRef.current) keysRef.current.clear()
       if (joined) {
         const keys = keysRef.current
         const dx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0)
