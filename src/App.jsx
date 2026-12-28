@@ -24,6 +24,7 @@ export default function App() {
   const [adminTarget, setAdminTarget] = useState(null)
   const [avatarError, setAvatarError] = useState('')
   const network = useRef(null)
+  const localPosition = useRef({ x: 2400, y: 1900 })
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
@@ -32,7 +33,7 @@ export default function App() {
   const addChat = useCallback((message) => {
     setMessages(old => [...old.slice(-49), message])
   }, [])
-  const sendPosition = useCallback((x, y, moving) => network.current?.sendPosition(x, y, moving), [])
+  const sendPosition = useCallback((x, y, moving) => { localPosition.current = { x, y }; network.current?.sendPosition(x, y, moving) }, [])
 
   const openChat = useCallback(() => {
     isChatOpenRef.current = true
@@ -220,7 +221,7 @@ export default function App() {
         <div className="grid grid-cols-2 gap-2">
           {[
             ['jail','Kurung'],['release','Bebaskan'],['grab','Seret'],['ungrab','Lepas'],['fling','Troll'],['freeze','Bekukan 10s'],['summon','Teleport ke saya'],['scale','Ukuran 1.8×'],['small','Ukuran 0.6×']
-          ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? { x: localPlayer.x, y: localPlayer.y } : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-amber-300/50 hover:bg-amber-300/10">{label}</button>)}
+          ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? localPosition.current : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-amber-300/50 hover:bg-amber-300/10">{label}</button>)}
         </div>
       </div>}
       {avatarError && <div className="panel-glass absolute bottom-[68px] right-4 max-w-[300px] rounded-xl px-3 py-2 text-xs text-rose-200 sm:right-6">{avatarError}</div>}
