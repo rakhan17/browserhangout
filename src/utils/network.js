@@ -81,7 +81,7 @@ export function connectRoom({ name, avatar = '', isAdmin = false, onPlayers, onC
     onAdminCommand?.({ ...data, from: peerId })
     const until = Date.now() + 10000
     if (data.type === 'jail') { local.jailed = true; local.grabbedBy = '' }
-    if (data.type === 'release') local.jailed = false
+    if (data.type === 'release') { local.jailed = false; local.grabbedBy = '' }
     if (data.type === 'freeze') local.frozenUntil = until
     if (data.type === 'unfreeze') local.frozenUntil = 0
     if (data.type === 'scale') local.scale = local.scale === 1 ? 1.8 : 1
