@@ -21,7 +21,7 @@ export const BUILDINGS = [
   { id: 'home-b', x: 3590, y: 440, w: 230, h: 170, color: '#e0e4d8', roof: '#647f98', kind: 'home', interior: true },
   { id: 'home-c', x: 3930, y: 440, w: 230, h: 170, color: '#e9d9c7', roof: '#6e896d', kind: 'home', interior: true },
   { id: 'home-d', x: 3250, y: 800, w: 230, h: 170, color: '#e2dfd1', roof: '#7b8587', kind: 'home', interior: true },
-  { id: 'home-e', x: 3590, y: 800, w: 230, h: 170, color: '#eadcc9', roof: '#a66d57', kind: 'home', interior: true },
+  { id: 'cafe-a', x: 3590, y: 800, w: 230, h: 170, color: '#eadcc9', roof: '#a66d57', kind: 'cafe', interior: true },
   { id: 'home-f', x: 3930, y: 800, w: 230, h: 170, color: '#dfe5d9', roof: '#71899a', kind: 'home', interior: true },
   { id: 'home-g', x: 3250, y: 1160, w: 230, h: 170, color: '#e8ddca', roof: '#6d896e', kind: 'home' },
   { id: 'home-h', x: 3590, y: 1160, w: 230, h: 170, color: '#e1dfd4', roof: '#a66e58', kind: 'home' },
