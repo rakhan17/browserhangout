@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Camera, Leaf, MessageCircle, Send, ShieldCheck, ShieldOff, Users, X } from 'lucide-react'
+import { ArrowUpRight, Camera, Leaf, MessageCircle, Send, ShieldCheck, ShieldOff, Users, X, Maximize2, Minimize2, Map as MapIcon, Smile, Settings, Ghost } from 'lucide-react'
 import GameCanvas from './components/GameCanvas'
-import { connectRoom, detectRegion } from './utils/network'
+import { connectRoom, detectRegion, regionFlag } from './utils/network'
 import { compressAvatar } from './utils/avatar'
 
 const readStorage = (key) => { try { return localStorage.getItem(key) || '' } catch { return '' } }
@@ -22,8 +22,20 @@ export default function App() {
   const [safeMode, setSafeMode] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [adminTarget, setAdminTarget] = useState(null)
+  const [adminPanel, setAdminPanel] = useState(false)
+  const [ghostMode, setGhostMode] = useState(false)
+  const [selfScale, setSelfScale] = useState('1')
+  const [targetScale, setTargetScale] = useState('1')
+  const [chatPanel, setChatPanel] = useState(false)
+  const [mapVisible, setMapVisible] = useState(typeof window !== 'undefined' && window.innerWidth >= 768)
+  const [emotePanel, setEmotePanel] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [moveVector, setMoveVector] = useState({ x: 0, y: 0 })
+  const [sprinting, setSprinting] = useState(false)
   const [avatarError, setAvatarError] = useState('')
   const network = useRef(null)
+  const originalName = useRef(savedName)
+  const originalAvatar = useRef(savedAvatar)
   const localPosition = useRef({ x: 2400, y: 1900 })
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
