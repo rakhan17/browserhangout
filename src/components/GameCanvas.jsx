@@ -16,6 +16,8 @@ export default function GameCanvas({ joined, player, players, onMove }) {
   useEffect(() => {
     if (!joined) return
     const down = (e) => {
+      const target = e.target
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA'].includes(target.tagName))) return
       if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())) { e.preventDefault(); keys.current.add(e.key.toLowerCase()) }
     }
     const up = (e) => keys.current.delete(e.key.toLowerCase())
