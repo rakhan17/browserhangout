@@ -106,7 +106,7 @@ export default function GameCanvas({joined,player,players,localChat,isChatOpenRe
         if(peer.ghostMode&&Math.random()<.32)particlesRef.current.push({x:peer.x+(Math.random()-.5)*34,y:peer.y+16,life:.8,color:'#a855f7',r:3+Math.random()*4})
         drawPlayer(peer,peer.id,peer.x,peer.y)
       }
-      if(local.ghostMode){for(let i=0;i<2;i++)particlesRef.current.push({x:pos.x+(Math.random()-.5)*24,y:pos.y+10,life:.9,color:'#a855f7',r:4+Math.random()*5})}
+      if(local.ghostMode&&mag>0){for(let i=0;i<2;i++)particlesRef.current.push({x:pos.x+(Math.random()-.5)*24,y:pos.y+10,life:.9,color:'#a855f7',r:4+Math.random()*5})}
       if((Math.hypot(pos.x-FOUNTAIN.x,pos.y-FOUNTAIN.y)<150||Math.hypot(pos.x-WATERFALL.x,pos.y-WATERFALL.y)<220)&&Math.random()<.22)particlesRef.current.push({x:pos.x+(Math.random()-.5)*30,y:pos.y+8,life:.5,color:'#bcecf0',r:3})
       if((controlsRef.current.sprinting||keys.has('shift'))&&mag>0&&Math.random()<.3)particlesRef.current.push({x:pos.x,y:pos.y+10,life:.4,color:'#d7c9a6',r:3})
       particlesRef.current=particlesRef.current.filter(q=>q.life>0);for(const q of particlesRef.current){q.life-=dt;ctx.globalAlpha=clamp(q.life*1.5,0,1);ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1
