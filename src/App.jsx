@@ -53,6 +53,7 @@ export default function App() {
     const clean = rawName.replaceAll('[17102009]', '').replace(/\s+/g, ' ').trim().slice(0, 16)
     if (!clean || network.current) return
     document.activeElement?.blur()
+    setName(clean)
     try { localStorage.setItem('browserhangout-name', clean) } catch {}
     setLocalPlayer({ name: clean, region: detectRegion(), avatar, ping: null, isAdmin })
     setJoined(true)
