@@ -250,14 +250,14 @@ export default function App() {
         <input id="player-name" maxLength={16} value={name} onChange={event => setName(event.target.value)} onKeyDown={event => event.key === 'Enter' && connect()} placeholder="What should we call you?" className="h-12 w-full rounded-xl border border-white/10 bg-[#0c160f]/70 px-4 text-sm text-white outline-none transition placeholder:text-[#718071] focus:border-[#b4d59c]/70 focus:ring-2 focus:ring-[#b4d59c]/10"/>
         <div className="mt-2 flex justify-between text-[11px] text-[#899a89]"><span>Saved on this device only.</span><span>{name.length}/16</span></div>
         {avatarError && <p className="mt-3 text-xs text-rose-300">{avatarError}</p>}
-        <button onClick={connect} disabled={!name.trim()} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d9e9c7] text-sm font-extrabold text-[#233b29] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">Masuk Map <ArrowUpRight size={17}/></button>
+        <button onClick={connect} disabled={!name.trim()} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d9e9c7] text-sm font-extrabold text-[#233b29] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">Masuk Taman <ArrowUpRight size={17}/></button>
         <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-[#8fa08e]"><span className="h-1.5 w-1.5 rounded-full bg-[#9cce85]"/> No account · No database · Just hang out</div>
       </div>
     </section> : <>
       <header className="pointer-events-none absolute left-4 top-4 flex items-center gap-3 sm:left-6 sm:top-6">
         <div className="panel-glass flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d7e8c5] text-[#263d2b]"><Leaf size={17}/></div>
-          <div><p className="font-display text-sm font-extrabold leading-tight">BrowserHangout</p><p className="text-[10px] text-[#a5b5a4]">COASTAL CITY</p></div>
+          <div><p className="font-display text-sm font-extrabold leading-tight">BrowserHangout</p><p className="text-[10px] text-[#a5b5a4]">GARDEN HIDEAWAY</p></div>
         </div>
         <div className="panel-glass flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#dce8d9]"><span className={`h-2 w-2 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'connecting' ? 'animate-pulse bg-amber-300' : 'bg-rose-400'}`}/>{statusLabel}</div>
       </header>
@@ -277,7 +277,7 @@ export default function App() {
           </div>
         </div>
         <div className="chat-scroll flex max-h-[min(34vh,300px)] min-h-[92px] flex-col gap-2 overflow-y-auto px-4 py-3">
-          {messages.length === 0 && <div className="m-auto py-5 text-center"><p className="text-xs text-[#b4c3b1]">The city is peaceful… for now.</p><p className="mt-1 text-[10px] text-[#819180]">Say hello to everyone.</p></div>}
+          {messages.length === 0 && <div className="m-auto py-5 text-center"><p className="text-xs text-[#b4c3b1]">The garden is peaceful… for now.</p><p className="mt-1 text-[10px] text-[#819180]">Say hello to everyone.</p></div>}
           {messages.map(message => <div key={message.id} className={`text-[12px] leading-relaxed ${message.ghostMode ? 'text-violet-300' : message.isAdmin ? 'text-amber-200' : 'text-[#d2d9ce]'}`}>{message.ghostMode ? <span className="mr-1 font-black text-violet-300">?</span> : message.isAdmin ? <span className="mr-1 text-amber-200">♛</span> : null}<span className="font-bold">{message.name}</span><span className="ml-1 break-words">{message.text}</span></div>)}
           <div ref={chatEndRef}/>
         </div>
@@ -291,7 +291,7 @@ export default function App() {
 
       <div className="panel-glass absolute bottom-4 left-4 flex items-center gap-3 rounded-xl px-3 py-2.5 sm:bottom-6 sm:left-6">
         <div className="avatar-small">{safeMode || ghostMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}</div>
-        <div><p className="text-xs font-bold">{ghostMode ? '?' : localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{ghostMode ? 'GHOST' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region)}</p></div>
+        <div><p className="text-xs font-bold">{ghostMode ? '?' : localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{ghostMode ? '' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region)}</p></div>
       </div>
 
       <div className="absolute bottom-4 right-4 flex flex-wrap items-center justify-end gap-2 sm:bottom-6 sm:right-6">
