@@ -52,7 +52,7 @@ export const HOUSES = houseRows.flatMap((row, rowIndex) => row.xs.map((cx, index
   doorSide: 'south'
 })))
 export const BUILDINGS = HOUSES
-export const INTERIOR_BUILDINGS = []
+export const INTERIOR_BUILDINGS = [0, 3, 7, 12, 18, 22].map(index => HOUSES[index]).filter(Boolean)
 
 const treePoints = [
   ...Array.from({ length: 10 }, (_, i) => ({ x: 43, y: 53 + i * 47 })),
@@ -103,8 +103,17 @@ export function isWalkable(x, y, radius = 16) {
     const inside = x + radius > house.x && x - radius < house.x + house.width &&
       y + radius > house.y && y - radius < house.y + house.height
     if (!inside) continue
+    const interior = INTERIOR_BUILDINGS.some(item => item.id === house.id)
+    const insideRoom = interior &&
+      x > house.x + 5 * SCALE + radius &&
+      x < house.x + house.width - 5 * SCALE - radius &&
+      y > house.y + 5 * SCALE + radius &&
+      y < house.y + house.height - 7 * SCALE - radius
+    if (insideRoom) continue
     const doorX = house.x + house.width / 2
-    const atDoor = Math.abs(x - doorX) < 13 * SCALE && y > house.y + house.height - 9 * SCALE
+    const atDoor = Math.abs(x - doorX) < 5 * SCALE &&
+      y > house.y + house.height - 8 * SCALE - radius &&
+      y < house.y + house.height + radius
     if (!atDoor) return false
   }
 
