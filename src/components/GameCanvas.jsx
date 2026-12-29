@@ -84,13 +84,7 @@ function buildMap() {
       ctx.lineTo(r.x + r.width - 20, r.y + r.height / 2)
       ctx.stroke()
       ctx.setLineDash([])
-      // Zebra crossings at the edges of the intersections.
-      for (const side of [r.x + 24, r.x + r.width - 78]) {
-        for (let stripe = 0; stripe < 5; stripe++) {
-          ctx.fillStyle = 'rgba(246,244,226,.78)'
-          ctx.fillRect(side + stripe * 10, r.y + 13, 6, r.height - 26)
-        }
-      }
+
     } else {
       ctx.strokeStyle = 'rgba(242,236,210,.55)'
       ctx.lineWidth = 3
@@ -317,12 +311,15 @@ function buildMap() {
     ctx.fill()
   }
 
-  // Crosswalk bars and curb cuts are drawn last for crisp intersections.
-  for (const r of ROADS.filter(item => item.major && item.width > item.height)) {
-    for (const crossX of [r.x + 8, r.x + r.width - 62]) {
+  // Zebra crossings sit precisely where secondary streets meet the main avenues.
+  const verticalRoads = ROADS.filter(item => item.height > item.width)
+  for (const horizontal of ROADS.filter(item => item.width > item.height)) {
+    for (const vertical of verticalRoads) {
+      const crossX = vertical.x + vertical.width / 2
+      if (crossX < horizontal.x + 30 || crossX > horizontal.x + horizontal.width - 30) continue
       for (let stripe = 0; stripe < 5; stripe++) {
-        ctx.fillStyle = 'rgba(250,248,231,.72)'
-        ctx.fillRect(crossX + stripe * 10, r.y + 16, 6, r.height - 32)
+        ctx.fillStyle = 'rgba(250,248,231,.82)'
+        ctx.fillRect(crossX - 30 + stripe * 14, horizontal.y + 15, 7, horizontal.height - 30)
       }
     }
   }
