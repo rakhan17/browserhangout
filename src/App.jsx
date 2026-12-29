@@ -88,6 +88,7 @@ export default function App() {
     isChatOpenRef.current = true
     setChatOpen(true)
     setChatPanel(true)
+    setEmotePanel(false)
     requestAnimationFrame(() => chatInputRef.current?.focus())
   }, [])
   const closeChat = useCallback(() => {
@@ -250,7 +251,10 @@ export default function App() {
         if (isChatOpenRef.current) { event.preventDefault(); closeChat() }
         else { setAdminPanel(false); setAdminTarget(null); setEmotePanel(false) }
       }
-      if (event.key.toLowerCase() === 'e' && !isChatOpenRef.current) setEmotePanel(value => !value)
+      if (event.key.toLowerCase() === 'e' && !isChatOpenRef.current) {
+        setChatPanel(false)
+        setEmotePanel(value => !value)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -315,8 +319,8 @@ export default function App() {
       </div>
 
       <nav className="hud-right" aria-label="Game controls">
-        <button className={'hud-pill-button ' + (chatPanel ? 'is-active' : '')} onClick={() => setChatPanel(value => !value)} aria-label="Toggle chat" title="Chat"><MessageCircle size={18}/></button>
-        <button className={'hud-pill-button ' + (emotePanel ? 'is-active' : '')} onClick={() => setEmotePanel(value => !value)} aria-label="Toggle emotes" title="Emotes"><Smile size={18}/></button>
+        <button className={'hud-pill-button ' + (chatPanel ? 'is-active' : '')} onClick={() => { setEmotePanel(false); setChatPanel(value => !value) }} aria-label="Toggle chat" title="Chat"><MessageCircle size={18}/></button>
+        <button className={'hud-pill-button ' + (emotePanel ? 'is-active' : '')} onClick={() => { setChatPanel(false); setEmotePanel(value => !value) }} aria-label="Toggle emotes" title="Emotes"><Smile size={18}/></button>
         <button className="hud-pill-button" onClick={toggleFullscreen} aria-label="Toggle fullscreen" title="Fullscreen">
           {fullscreen ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}
         </button>
