@@ -113,6 +113,7 @@ export default function App() {
     setPlayers([])
     setMessages([])
     setLocalChat(null)
+    setName(originalNameInput.current)
     setSafeMode(false)
     setGhostMode(false)
     setAdminPanel(false)
