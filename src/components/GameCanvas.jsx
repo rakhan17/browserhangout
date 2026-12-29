@@ -536,71 +536,82 @@ export default function GameCanvas({
       ctx.fill()
 
       if (ghost) {
-        const pulse = 1 + Math.sin(elapsed * 3.1) * .07
+        // The grim-reaper sprite is redrawn as a clean vector silhouette.
+        // Mirror the complete character when its horizontal travel direction changes.
+        ctx.scale(peer.facing < 0 ? -1 : 1, 1)
+        const pulse = 1 + Math.sin(elapsed * 3.4) * .045
         ctx.save()
-        ctx.rotate(elapsed * .42)
-        ctx.strokeStyle = 'rgba(168,85,247,.28)'
+        ctx.rotate(elapsed * .25)
+        ctx.strokeStyle = 'rgba(168,125,255,.26)'
         ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.ellipse(0, 2, 27 * pulse, 17, .25, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.strokeStyle = 'rgba(196,181,253,.25)'
-        ctx.beginPath()
-        ctx.ellipse(0, 2, 33, 23, -.35, 0, Math.PI * 2)
+        ctx.ellipse(0, 7, 28 * pulse, 17, .2, 0, Math.PI * 2)
         ctx.stroke()
         ctx.restore()
 
-        // Flowing purple cloak.
-        ctx.shadowColor = '#9333ea'
-        ctx.shadowBlur = 22
-        ctx.fillStyle = '#32164f'
+        // Floating robe with a soft lilac edge.
+        ctx.shadowColor = 'rgba(132,82,214,.65)'
+        ctx.shadowBlur = 16
+        ctx.fillStyle = '#eee9f5'
+        ctx.strokeStyle = '#78608f'
+        ctx.lineWidth = 1.8
         ctx.beginPath()
-        ctx.moveTo(-12, -12)
-        ctx.quadraticCurveTo(-23, 0, -19, 17)
-        ctx.quadraticCurveTo(-18, 31, -29, 34)
-        ctx.quadraticCurveTo(-8, 29, 0, 36)
-        ctx.quadraticCurveTo(10, 29, 29, 34)
-        ctx.quadraticCurveTo(18, 18, 18, 1)
-        ctx.quadraticCurveTo(18, -17, 0, -20)
+        ctx.moveTo(-13, -6)
+        ctx.quadraticCurveTo(-23, 8, -18, 25)
+        ctx.quadraticCurveTo(-15, 30, -9, 25)
+        ctx.quadraticCurveTo(-2, 33, 4, 25)
+        ctx.quadraticCurveTo(12, 31, 18, 23)
+        ctx.quadraticCurveTo(22, 8, 13, -7)
         ctx.closePath()
         ctx.fill()
+        ctx.stroke()
         ctx.shadowBlur = 0
 
-        // Hood and violet face shadow.
-        ctx.fillStyle = '#20102f'
+        // Hood and dark face opening, matching the supplied reaper artwork.
+        ctx.fillStyle = '#282039'
+        ctx.strokeStyle = '#806b9b'
+        ctx.lineWidth = 2
         ctx.beginPath()
-        ctx.arc(0, -7, 15, Math.PI, 0)
-        ctx.lineTo(13, 5)
-        ctx.quadraticCurveTo(0, 15, -13, 5)
+        ctx.moveTo(-17, -5)
+        ctx.quadraticCurveTo(-21, -28, 0, -31)
+        ctx.quadraticCurveTo(22, -28, 17, -4)
+        ctx.quadraticCurveTo(13, 5, 8, 8)
+        ctx.lineTo(-8, 8)
         ctx.closePath()
         ctx.fill()
-        ctx.fillStyle = '#a78bfa'
-        ctx.globalAlpha = .9
+        ctx.stroke()
+        ctx.fillStyle = '#f8f5ff'
         ctx.beginPath()
-        ctx.ellipse(0, -3, 6, 4, 0, 0, Math.PI * 2)
+        ctx.ellipse(-6, -12, 2.8, 4.5, -.1, 0, Math.PI * 2)
+        ctx.ellipse(6, -12, 2.8, 4.5, .1, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 1
+        ctx.fillStyle = '#8d70b4'
+        ctx.beginPath()
+        ctx.arc(0, 0, 3, 0, Math.PI * 2)
+        ctx.fill()
 
-        // Scythe shaft and curved blade.
-        ctx.strokeStyle = '#c4b5fd'
-        ctx.lineWidth = 3
+        // Scythe staff and curved blade.
+        ctx.strokeStyle = '#bd8a63'
+        ctx.lineWidth = 3.2
         ctx.lineCap = 'round'
         ctx.beginPath()
-        ctx.moveTo(12, -13)
-        ctx.lineTo(27, -39)
+        ctx.moveTo(-17, 12)
+        ctx.lineTo(25, -24)
         ctx.stroke()
-        ctx.strokeStyle = '#e9d5ff'
-        ctx.lineWidth = 4
+        ctx.strokeStyle = '#d7d0e4'
+        ctx.lineWidth = 4.2
         ctx.beginPath()
-        ctx.moveTo(24, -37)
-        ctx.quadraticCurveTo(42, -57, 53, -42)
-        ctx.quadraticCurveTo(40, -47, 31, -31)
+        ctx.moveTo(20, -23)
+        ctx.quadraticCurveTo(38, -45, 51, -35)
+        ctx.quadraticCurveTo(39, -39, 29, -19)
         ctx.stroke()
-        ctx.fillStyle = '#8b5cf6'
+        ctx.strokeStyle = '#8b75a8'
+        ctx.lineWidth = 1.2
         ctx.beginPath()
-        ctx.arc(12, -13, 3, 0, Math.PI * 2)
-        ctx.fill()
-      } else if (image && image.complete && image.naturalWidth > 0) {
+        ctx.moveTo(23, -22)
+        ctx.quadraticCurveTo(40, -43, 48, -36)
+        ctx.stroke()
+      }else if (image && image.complete && image.naturalWidth > 0) {
         ctx.save()
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
@@ -631,31 +642,27 @@ export default function GameCanvas({
       }
 
       if (admin) {
-        ctx.shadowColor = 'rgba(229,192,111,.72)'
-        ctx.shadowBlur = 18
-        ctx.strokeStyle = 'rgba(245,218,156,.92)'
+        ctx.shadowColor = 'rgba(90,220,235,.68)'
+        ctx.shadowBlur = 16
+        ctx.strokeStyle = 'rgba(124,226,239,.92)'
         ctx.lineWidth = 1.8
         ctx.beginPath()
         ctx.arc(0, 0, 21, 0, Math.PI * 2)
         ctx.stroke()
         ctx.shadowBlur = 0
-        const crownY = -28 + Math.sin(elapsed * 2.3) * 2
-        ctx.fillStyle = '#f2d38d'
-        ctx.strokeStyle = '#815e2e'
+        // Small cyan signal chevron, not a gold crown.
+        ctx.fillStyle = '#9be8f2'
+        ctx.strokeStyle = '#245a6b'
         ctx.lineWidth = 1
         ctx.beginPath()
-        ctx.moveTo(-10, crownY + 5)
-        ctx.lineTo(-9, crownY - 5)
-        ctx.lineTo(-3, crownY + 1)
-        ctx.lineTo(0, crownY - 8)
-        ctx.lineTo(4, crownY + 1)
-        ctx.lineTo(10, crownY - 5)
-        ctx.lineTo(10, crownY + 5)
+        ctx.moveTo(-8, -27)
+        ctx.lineTo(0, -34 + Math.sin(elapsed * 2.1) * 1.5)
+        ctx.lineTo(8, -27)
+        ctx.lineTo(0, -23)
         ctx.closePath()
         ctx.fill()
         ctx.stroke()
       }
-
       if (emoteActive) {
         const lift = Math.abs(Math.sin(elapsed * 8)) * 8
         ctx.font = '30px sans-serif'
@@ -664,30 +671,46 @@ export default function GameCanvas({
       }
 
       if (peer.jailed) {
-        ctx.strokeStyle = '#adb8bd'
-        ctx.lineWidth = 2.5
-        for (let offset = -17; offset <= 17; offset += 8.5) {
+        // Containment prism: a cool geometric cage instead of rusty bars.
+        ctx.save()
+        ctx.strokeStyle = 'rgba(107,211,226,.9)'
+        ctx.fillStyle = 'rgba(66,153,173,.12)'
+        ctx.lineWidth = 1.7
+        ctx.shadowColor = 'rgba(83,205,226,.45)'
+        ctx.shadowBlur = 12
+        ctx.beginPath()
+        ctx.moveTo(0, -29); ctx.lineTo(24, -15); ctx.lineTo(24, 15)
+        ctx.lineTo(0, 29); ctx.lineTo(-24, 15); ctx.lineTo(-24, -15)
+        ctx.closePath()
+        ctx.fill(); ctx.stroke()
+        ctx.shadowBlur = 0
+        for (let offset = -12; offset <= 12; offset += 12) {
           ctx.beginPath()
-          ctx.moveTo(offset, -22)
-          ctx.lineTo(offset, 24)
+          ctx.moveTo(offset, -20); ctx.lineTo(offset, 20)
           ctx.stroke()
         }
-        ctx.strokeStyle = '#d2d9dc'
-        ctx.lineWidth = 2
-        ctx.strokeRect(-22, -23, 44, 47)
-        ctx.fillStyle = 'rgba(148,163,184,.12)'
-        ctx.fillRect(-20, -21, 40, 43)
+        ctx.restore()
       }
 
       if ((peer.frozenUntil || 0) > Date.now()) {
-        ctx.fillStyle = 'rgba(125,211,252,.33)'
-        ctx.strokeStyle = 'rgba(186,230,253,.95)'
+        ctx.save()
+        ctx.fillStyle = 'rgba(113,190,224,.26)'
+        ctx.strokeStyle = 'rgba(195,237,255,.9)'
         ctx.lineWidth = 2
-        ctx.fillRect(-23, -23, 46, 46)
-        ctx.strokeRect(-23, -23, 46, 46)
-        ctx.fillStyle = 'rgba(224,242,254,.8)'
-        ctx.fillRect(-3, -22, 2, 44)
-        ctx.fillRect(-22, -3, 44, 2)
+        ctx.shadowColor = 'rgba(113,211,244,.7)'
+        ctx.shadowBlur = 12
+        ctx.beginPath()
+        ctx.roundRect(-23, -25, 46, 50, 8)
+        ctx.fill(); ctx.stroke()
+        ctx.shadowBlur = 0
+        ctx.strokeStyle = 'rgba(239,251,255,.75)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(-16, -9); ctx.lineTo(-5, -17); ctx.lineTo(4, -8)
+        ctx.lineTo(15, -17); ctx.moveTo(-12, 12); ctx.lineTo(-3, 4)
+        ctx.lineTo(8, 13); ctx.lineTo(15, 5)
+        ctx.stroke()
+        ctx.restore()
       }
 
       // A ghost has no public name, country, profile, or status label.
@@ -697,20 +720,20 @@ export default function GameCanvas({
         ctx.font = '700 11px sans-serif'
         const width = Math.min(220, ctx.measureText(label).width + (admin ? 34 : 22))
         const labelY = -47
-        ctx.fillStyle = admin ? 'rgba(50,39,20,.96)' : 'rgba(23,37,28,.91)'
+        ctx.fillStyle = admin ? 'rgba(14,43,53,.97)' : 'rgba(19,29,42,.94)'
         rounded(ctx, -width / 2, labelY - 10, width, 21, 8)
         ctx.fill()
         if (admin) {
-          ctx.strokeStyle = 'rgba(240,207,139,.88)'
+          ctx.strokeStyle = 'rgba(117,220,235,.88)'
           ctx.lineWidth = 1
           ctx.stroke()
-          ctx.fillStyle = '#f0d08b'
+          ctx.fillStyle = '#9be8f2'
           ctx.font = 'bold 12px sans-serif'
           ctx.textAlign = 'left'
           ctx.textBaseline = 'middle'
           ctx.fillText('♛', -width / 2 + 8, labelY + 1)
         }
-        ctx.fillStyle = admin ? '#f5dfad' : '#f3f4ec'
+        ctx.fillStyle = admin ? '#baf4f8' : '#f3f4ec'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(label, admin ? 4 : 0, labelY + 1, width - (admin ? 27 : 12))
@@ -904,6 +927,7 @@ export default function GameCanvas({
         }
       }
 
+      if (magnitude > .04) currentPlayer.facing = dx >= 0 ? 1 : -1
       const camera = camRef.current
       const targetX = clamp(position.x - width / 2, 0, Math.max(0, WORLD.width - width))
       const targetY = clamp(position.y - height / 2, 0, Math.max(0, WORLD.height - height))
@@ -930,8 +954,10 @@ export default function GameCanvas({
       for (const peer of remoteRef.current.values()) {
         const previousX = peer.x
         const previousY = peer.y
+        const beforeX = peer.x
         peer.x += (peer.targetX - peer.x) * interpolation
         peer.y += (peer.targetY - peer.y) * interpolation
+        if (Math.abs(peer.x - beforeX) > .08) peer.facing = peer.x >= beforeX ? 1 : -1
         if (peer.ghostMode && Math.hypot(peer.x - previousX, peer.y - previousY) > .18 && now - lastGhostPuff > 35) {
           addParticle(peer.x + (Math.random() - .5) * 30, peer.y + 15, '#a855f7', .8, 3 + Math.random() * 4, (Math.random() - .5) * 18, -10 - Math.random() * 18)
           lastGhostPuff = now
@@ -940,6 +966,7 @@ export default function GameCanvas({
 
       const local = {
         ...currentPlayer,
+        facing: currentPlayer.facing || 1,
         x: position.x,
         y: position.y,
         chatText: chatRef.current?.expiresAt > Date.now() ? chatRef.current.text : '',
