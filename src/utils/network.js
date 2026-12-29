@@ -1,7 +1,7 @@
 import { joinRoom } from 'trystero'
 import { getSpawnPoint, WORLD } from './mapData'
 
-export const ROOM_ID = 'browserhangout-global-v5'
+export const ROOM_ID = 'browserhangout-global-v6'
 const APP_ID = 'rakhan17/browserhangout'
 const MAX_CHAT = 180
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
@@ -58,6 +58,7 @@ export function connectRoom({
   let lastX = NaN
   let lastY = NaN
   let wasMoving = false
+  let positionSequence = 0
 
   const local = {
     id: '',
@@ -89,13 +90,14 @@ export function connectRoom({
     ...local,
     name: local.ghostMode ? '?' : local.name,
     region: (local.ghostMode || local.safeMode) ? '' : local.region,
-    avatar: undefined
+    avatar: undefined,
+    positionSeq: positionSequence
   })
 
   const emit = () => {
     onPlayers?.({
       local: { ...local },
-      players: [...peers.values()].map((peer) => ({ ...peer }))
+      players: [...peers.values()].filter(peer => peer.hasPosition).map((peer) => ({ ...peer }))
     })
   }
 
@@ -109,6 +111,8 @@ export function connectRoom({
         y: spawn.y,
         targetX: spawn.x,
         targetY: spawn.y,
+        hasPosition: false,
+        positionSeq: -1,
         avatar: '',
         isAdmin: false,
         ghostMode: false,
@@ -141,8 +145,20 @@ export function connectRoom({
       if (data[key] !== undefined) peer[key] = data[key]
     }
     if (Number.isFinite(data.x) && Number.isFinite(data.y)) {
-      peer.targetX = clamp(data.x, 0, WORLD.width)
-      peer.targetY = clamp(data.y, 0, WORLD.height)
+      const incomingSeq = Number.isFinite(data.positionSeq) ? data.positionSeq : peer.positionSeq + 1
+      // Drop delayed packets so a late join snapshot cannot rewind a moving player.
+      if (incomingSeq >= peer.positionSeq) {
+        const nextX = clamp(data.x, 0, WORLD.width)
+        const nextY = clamp(data.y, 0, WORLD.height)
+        if (!peer.hasPosition) {
+          peer.x = nextX
+          peer.y = nextY
+        }
+        peer.targetX = nextX
+        peer.targetY = nextY
+        peer.positionSeq = incomingSeq
+        peer.hasPosition = true
+      }
     }
     peer.lastSeen = Date.now()
     onStatus?.('connected')
@@ -334,6 +350,7 @@ export function connectRoom({
     if (now - lastPositionSent < 60 || !(changed || stopped || Boolean(local.fling))) return
 
     lastPositionSent = now
+    positionSequence += 1
     lastX = local.x
     lastY = local.y
     wasMoving = Boolean(moving)
