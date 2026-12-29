@@ -64,6 +64,8 @@ function DirectionPad({ onMove }) {
 }
 
 export default function App() {
+  const compactTouch = typeof window !== 'undefined' &&
+    (window.innerWidth < 768 || Boolean(window.matchMedia?.('(pointer: coarse)').matches))
   const [name, setName] = useState(savedName)
   const [avatar, setAvatar] = useState(savedAvatar)
   const [joined, setJoined] = useState(false)
@@ -81,8 +83,8 @@ export default function App() {
   const [ghostMode, setGhostMode] = useState(false)
   const [selfScale, setSelfScale] = useState('1')
   const [targetScale, setTargetScale] = useState('1')
-  const [chatPanel, setChatPanel] = useState(typeof window !== 'undefined' && window.innerWidth >= 768)
-  const [mapVisible, setMapVisible] = useState(typeof window !== 'undefined' && window.innerWidth >= 768)
+  const [chatPanel, setChatPanel] = useState(!compactTouch)
+  const [mapVisible, setMapVisible] = useState(!compactTouch)
   const [emotePanel, setEmotePanel] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [moveVector, setMoveVector] = useState({ x: 0, y: 0 })
