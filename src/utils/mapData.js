@@ -43,13 +43,17 @@ export const HOUSES = houseRows.flatMap((row, rowIndex) => row.xs.map((x, index)
   }
 }))
 
-export const TREES = [
+const treeCandidates = [
   ...Array.from({ length: 34 }, (_, i) => ({ x: 175 + (i % 2) * 205, y: 170 + Math.floor(i / 2) * 255, r: 24 + (i % 3) * 3 })),
   ...Array.from({ length: 34 }, (_, i) => ({ x: 2840 + (i % 2) * 180, y: 170 + Math.floor(i / 2) * 255, r: 24 + (i % 3) * 3 })),
   ...Array.from({ length: 18 }, (_, i) => ({ x: 770 + (i % 3) * 205, y: 330 + Math.floor(i / 3) * 680, r: 20 + (i % 4) * 3 })),
   ...Array.from({ length: 18 }, (_, i) => ({ x: 2410 + (i % 3) * 125, y: 330 + Math.floor(i / 3) * 680, r: 20 + (i % 4) * 3 })),
   ...Array.from({ length: 22 }, (_, i) => ({ x: 1010 + (i % 6) * 108, y: 3500 + Math.floor(i / 6) * 165, r: 22 + (i % 3) * 4 }))
 ]
+export const TREES = treeCandidates.filter(tree => !ROADS.some(road =>
+  tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
+  tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
+))
 
 export const BENCHES = [
   { x: 1300, y: 3490, a: 0 }, { x: 1780, y: 3490, a: 0 },
