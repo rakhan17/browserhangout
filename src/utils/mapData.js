@@ -52,7 +52,7 @@ const treeCandidates = [
 ]
 export const TREES = treeCandidates.filter(tree => {
   const inPlaza = Math.abs(tree.x - PLAZA.x) < PLAZA.rx + tree.r + 28 && Math.abs(tree.y - PLAZA.y) < PLAZA.ry + tree.r + 28
-  const inBuilding = BUILDINGS.some(house =>
+  const inBuilding = HOUSES.some(house =>
     tree.x + tree.r > house.x - 8 && tree.x - tree.r < house.x + house.width + 8 &&
     tree.y + tree.r > house.y - 8 && tree.y - tree.r < house.y + house.height + 8
   )
