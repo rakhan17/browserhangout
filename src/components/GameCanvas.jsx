@@ -43,289 +43,57 @@ function buildMap() {
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvas
 
-  // A full-size residential district inspired by the uploaded isometric town plan.
-  ctx.fillStyle = '#78915e'
-  ctx.fillRect(0, 0, WORLD.width, WORLD.height)
-  for (let i = 0; i < 5400; i++) {
-    const x = 90 + (i * 197) % 3020
-    const y = 90 + (i * 113) % 4420
-    ctx.fillStyle = i % 3 ? 'rgba(38,75,48,.09)' : 'rgba(229,232,177,.12)'
-    ctx.beginPath()
-    ctx.ellipse(x, y, 2 + i % 3, 1.2 + i % 2, (i % 7) * .19, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  // Soft perimeter planting, tree belts and green verges.
-  ctx.fillStyle = '#667f52'
-  ctx.fillRect(70, 70, WORLD.width - 140, 34)
-  ctx.fillRect(70, WORLD.height - 104, WORLD.width - 140, 34)
-  ctx.fillRect(70, 70, 34, WORLD.height - 140)
-  ctx.fillRect(WORLD.width - 104, 70, 34, WORLD.height - 140)
-
-  // Road beds and raised sidewalks.
-  for (const r of ROADS) {
-    const pad = r.major ? 19 : 15
-    ctx.fillStyle = '#bdbba9'
-    rounded(ctx, r.x - pad, r.y - pad, r.width + pad * 2, r.height + pad * 2, 17)
-    ctx.fill()
-    ctx.fillStyle = '#777d7d'
-    rounded(ctx, r.x, r.y, r.width, r.height, 10)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(247,242,220,.42)'
-    ctx.lineWidth = 2
-    rounded(ctx, r.x + 7, r.y + 7, r.width - 14, r.height - 14, 7)
-    ctx.stroke()
-    if (r.width > r.height) {
-      ctx.strokeStyle = 'rgba(242,236,210,.55)'
-      ctx.lineWidth = 3
-      ctx.setLineDash([24, 25])
+  const paintFallback = () => {
+    ctx.fillStyle = '#6f8a5b'
+    ctx.fillRect(0, 0, WORLD.width, WORLD.height)
+    ctx.strokeStyle = 'rgba(234,229,207,.22)'
+    ctx.lineWidth = 3
+    for (let y = 120; y < WORLD.height; y += 150) {
       ctx.beginPath()
-      ctx.moveTo(r.x + 20, r.y + r.height / 2)
-      ctx.lineTo(r.x + r.width - 20, r.y + r.height / 2)
-      ctx.stroke()
-      ctx.setLineDash([])
-
-    } else {
-      ctx.strokeStyle = 'rgba(242,236,210,.55)'
-      ctx.lineWidth = 3
-      ctx.setLineDash([24, 25])
-      ctx.beginPath()
-      ctx.moveTo(r.x + r.width / 2, r.y + 18)
-      ctx.lineTo(r.x + r.width / 2, r.y + r.height - 18)
-      ctx.stroke()
-      ctx.setLineDash([])
-    }
-  }
-
-  // Residential plots: lawns, paths, fences and cleanly separated houses.
-  for (const house of BUILDINGS) {
-    const { x, y, width: w, height: h } = house
-    ctx.fillStyle = 'rgba(31,48,34,.18)'
-    rounded(ctx, x - 17, y - 14, w + 34, h + 32, 10)
-    ctx.fill()
-    ctx.fillStyle = '#91a873'
-    rounded(ctx, x - 13, y - 10, w + 26, h + 22, 8)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(235,233,205,.6)'
-    ctx.lineWidth = 2
-    ctx.setLineDash([6, 5])
-    rounded(ctx, x - 10, y - 7, w + 20, h + 16, 7)
-    ctx.stroke()
-    ctx.setLineDash([])
-    // Small paved entrance path.
-    ctx.fillStyle = '#c2bca8'
-    if (house.doorSide === 'south') ctx.fillRect(x + w / 2 - 10, y + h, 20, 20)
-    else ctx.fillRect(x + w, y + h / 2 - 10, 20, 20)
-
-    // House shadow and walls.
-    ctx.fillStyle = 'rgba(30,39,32,.25)'
-    rounded(ctx, x + 9, y + 12, w, h, 7)
-    ctx.fill()
-    ctx.fillStyle = house.wall
-    rounded(ctx, x, y, w, h, 6)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(69,69,59,.42)'
-    ctx.lineWidth = 2
-    ctx.stroke()
-
-    // Roof with a restrained isometric ridge and subtle panel highlights.
-    ctx.fillStyle = house.roof
-    ctx.beginPath()
-    ctx.moveTo(x - 5, y + 12)
-    ctx.lineTo(x + w * .5, y - 17)
-    ctx.lineTo(x + w + 5, y + 12)
-    ctx.lineTo(x + w + 5, y + h - 5)
-    ctx.lineTo(x + w * .5, y + h * .62)
-    ctx.lineTo(x - 5, y + h - 5)
-    ctx.closePath()
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(255,255,255,.26)'
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.moveTo(x + w * .5, y - 13)
-    ctx.lineTo(x + w * .5, y + h * .62)
-    ctx.stroke()
-    ctx.strokeStyle = 'rgba(42,42,39,.2)'
-    ctx.lineWidth = 1
-    for (let line = 1; line < 4; line++) {
-      ctx.beginPath()
-      ctx.moveTo(x + 8, y + line * 22)
-      ctx.lineTo(x + w - 8, y + line * 22)
+      ctx.moveTo(100, y)
+      ctx.lineTo(WORLD.width - 100, y)
       ctx.stroke()
     }
-    // Door and window hints.
-    ctx.fillStyle = '#6b5745'
-    if (house.doorSide === 'south') ctx.fillRect(x + w / 2 - 9, y + h - 24, 18, 24)
-    else ctx.fillRect(x + w - 18, y + h / 2 - 12, 18, 24)
-    ctx.fillStyle = '#9ec5c5'
-    ctx.fillRect(x + 14, y + 28, 19, 15)
-    ctx.fillRect(x + w - 34, y + 28, 19, 15)
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'
-    ctx.lineWidth = 1.5
-    ctx.strokeRect(x + 14, y + 28, 19, 15)
-    ctx.strokeRect(x + w - 34, y + 28, 19, 15)
   }
 
-  // The central park is deliberately larger than the old isolated garden.
-  ctx.fillStyle = '#55754e'
-  rounded(ctx, PARK.x - PARK.width / 2, PARK.y - PARK.height / 2, PARK.width, PARK.height, 74)
-  ctx.fill()
-  ctx.fillStyle = '#92aa70'
-  rounded(ctx, PARK.x - PARK.width / 2 + 16, PARK.y - PARK.height / 2 + 16, PARK.width - 32, PARK.height - 32, 62)
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(239,234,205,.78)'
-  ctx.lineWidth = 5
-  rounded(ctx, PARK.x - PARK.width / 2 + 22, PARK.y - PARK.height / 2 + 22, PARK.width - 44, PARK.height - 44, 58)
-  ctx.stroke()
-
-  // Main park promenade and a generous paved plaza.
-  ctx.fillStyle = '#c5c0ad'
-  ctx.beginPath()
-  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx + 38, PLAZA.ry + 28, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#e0dac8'
-  ctx.beginPath()
-  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx, PLAZA.ry, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = '#b7b29f'
-  ctx.lineWidth = 7
-  ctx.beginPath()
-  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx - 42, PLAZA.ry - 34, 0, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(255,255,255,.42)'
-  ctx.lineWidth = 2
-  for (let i = 0; i < 12; i++) {
-    ctx.beginPath()
-    ctx.moveTo(PLAZA.x - 240 + i * 44, PLAZA.y - 170)
-    ctx.lineTo(PLAZA.x - 240 + i * 44, PLAZA.y + 170)
-    ctx.stroke()
-  }
-
-  // A stepped waterfall, reflective pond and a clear stone viewing deck.
-  ctx.fillStyle = '#aaa995'
-  rounded(ctx, WATERFALL.x - 208, WATERFALL.y - 88, 416, 188, 28)
-  ctx.fill()
-  ctx.fillStyle = '#5e8d91'
-  ctx.beginPath()
-  ctx.ellipse(WATERFALL.x, WATERFALL.y + 125, 245, 94, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#8fc5c0'
-  rounded(ctx, WATERFALL.x - 176, WATERFALL.y - 62, 352, 122, 18)
-  ctx.fill()
-  ctx.fillStyle = '#d8e8df'
-  for (let i = 0; i < 12; i++) {
-    ctx.fillRect(WATERFALL.x - 158 + i * 28, WATERFALL.y - 55, 3, 108)
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,.68)'
-  ctx.lineWidth = 4
-  ctx.beginPath()
-  ctx.moveTo(WATERFALL.x - 178, WATERFALL.y + 56)
-  ctx.quadraticCurveTo(WATERFALL.x, WATERFALL.y + 87, WATERFALL.x + 178, WATERFALL.y + 56)
-  ctx.stroke()
-
-  // A restrained fountain with a broad stone lip.
-  ctx.fillStyle = '#aaa995'
-  ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r + 24, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#6fa9ae'
-  ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(246,250,236,.8)'
-  ctx.lineWidth = 4
-  ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r - 9, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.fillStyle = '#d9d3bf'
-  ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, 13, 0, Math.PI * 2)
-  ctx.fill()
-
-  for (const bed of FLOWER_BEDS) {
-    ctx.fillStyle = '#6e895b'
-    ctx.beginPath()
-    ctx.ellipse(bed.x, bed.y, bed.r + 8, bed.r + 3, 0, 0, Math.PI * 2)
-    ctx.fill()
-    const petals = ['#f4d7c9', '#f4e6ae', '#e6e8d8', '#d9c4e5']
-    for (let i = 0; i < 7; i++) {
-      const angle = i * Math.PI * 2 / 7
-      ctx.fillStyle = petals[(i + Math.round(bed.x)) % petals.length]
-      ctx.beginPath()
-      ctx.arc(bed.x + Math.cos(angle) * 10, bed.y + Math.sin(angle) * 8, 3, 0, Math.PI * 2)
+  const paintLabels = () => {
+    const label = (text, x, y, angle = 0) => {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(angle)
+      ctx.font = '800 25px "DM Sans", sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const width = ctx.measureText(text).width + 34
+      ctx.fillStyle = 'rgba(33,57,45,.78)'
+      rounded(ctx, -width / 2, -18, width, 36, 12)
       ctx.fill()
+      ctx.strokeStyle = 'rgba(236,232,211,.28)'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.fillStyle = '#f0ead6'
+      ctx.fillText(text, 0, 1)
+      ctx.restore()
     }
-    ctx.fillStyle = '#e0bd6e'
-    ctx.beginPath()
-    ctx.arc(bed.x, bed.y, 2.8, 0, Math.PI * 2)
-    ctx.fill()
+    label('RESIDENTIAL QUARTER', 1120, 2300, -.015)
+    label('CENTRAL BOULEVARD', 2780, 2850, -.018)
+    label('COMMUNITY PARK', 1460, 5520, 0)
   }
 
-  for (const bench of BENCHES) {
-    ctx.save()
-    ctx.translate(bench.x, bench.y)
-    ctx.rotate(bench.a)
-    ctx.fillStyle = 'rgba(30,42,34,.22)'
-    rounded(ctx, -36, -6, 72, 22, 5)
-    ctx.fill()
-    ctx.fillStyle = '#80583b'
-    rounded(ctx, -34, -13, 68, 20, 4)
-    ctx.fill()
-    ctx.fillStyle = '#c39a68'
-    ctx.fillRect(-29, -9, 58, 7)
-    ctx.fillStyle = '#765137'
-    ctx.fillRect(-29, 4, 58, 4)
-    ctx.restore()
+  paintFallback()
+  const mapImage = new Image()
+  mapImage.onload = () => {
+    ctx.clearRect(0, 0, WORLD.width, WORLD.height)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(mapImage, 0, 0, WORLD.width, WORLD.height)
+    paintLabels()
   }
-
-  for (const rock of ROCKS) {
-    ctx.fillStyle = '#89958a'
-    ctx.beginPath()
-    ctx.ellipse(rock.x, rock.y, rock.r, rock.r * .7, -.25, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = 'rgba(255,255,255,.22)'
-    ctx.beginPath()
-    ctx.ellipse(rock.x - 4, rock.y - 4, rock.r * .42, rock.r * .22, -.25, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  // Tree crowns and ornamental green pockets.
-  for (const tree of TREES) {
-    ctx.fillStyle = 'rgba(30,47,32,.2)'
-    ctx.beginPath()
-    ctx.ellipse(tree.x + 7, tree.y + 12, tree.r * 1.08, tree.r * .76, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#70553d'
-    ctx.fillRect(tree.x - 4, tree.y + 2, 8, 15)
-    ctx.fillStyle = '#315d40'
-    ctx.beginPath()
-    ctx.arc(tree.x, tree.y, tree.r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#4b7950'
-    ctx.beginPath()
-    ctx.arc(tree.x - tree.r * .24, tree.y - tree.r * .25, tree.r * .64, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = 'rgba(213,230,166,.24)'
-    ctx.beginPath()
-    ctx.arc(tree.x - tree.r * .34, tree.y - tree.r * .38, tree.r * .22, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  // Zebra crossings sit precisely where secondary streets meet the main avenues.
-  const verticalRoads = ROADS.filter(item => item.height > item.width)
-  for (const horizontal of ROADS.filter(item => item.width > item.height)) {
-    for (const vertical of verticalRoads) {
-      const crossX = vertical.x + vertical.width / 2
-      if (crossX < horizontal.x + 30 || crossX > horizontal.x + horizontal.width - 30) continue
-      for (let stripe = 0; stripe < 5; stripe++) {
-        ctx.fillStyle = 'rgba(250,248,231,.82)'
-        ctx.fillRect(crossX - 30 + stripe * 14, horizontal.y + 15, 7, horizontal.height - 30)
-      }
-    }
-  }
-
+  mapImage.onerror = () => paintLabels()
+  mapImage.src = '/city-layout.svg'
   return canvas
 }
+
 export default function GameCanvas({
   joined,
   player,
@@ -357,10 +125,20 @@ export default function GameCanvas({
   const flingSourceRef = useRef(undefined)
   const flingRef = useRef(null)
   const facingRef = useRef(1)
+  const ghostSpriteRef = useRef(null)
+  const lastNetworkPositionRef = useRef('')
 
   playerRef.current = player
   chatRef.current = localChat
   controlsRef.current = { moveVector, sprinting, minimapVisible }
+
+  useEffect(() => {
+    const sprite = new Image()
+    sprite.onload = () => { ghostSpriteRef.current = sprite }
+    sprite.src = '/reaper.svg'
+    return () => { ghostSpriteRef.current = null }
+  }, [])
+
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -397,6 +175,16 @@ export default function GameCanvas({
     camRef.current = { x: 0, y: 0 }
     lastSentRef.current = { x: NaN, y: NaN, time: 0, moving: false }
   }, [joined])
+
+  // The network snapshot is authoritative when another peer joins or a
+  // teleport arrives. Never let a fresh peer snapshot pin us at spawn.
+  useEffect(() => {
+    if (!joined || !Number.isFinite(player?.x) || !Number.isFinite(player?.y)) return
+    const key = String(player.x) + ':' + String(player.y) + ':' + String(player.teleportAt || 0)
+    if (key === lastNetworkPositionRef.current) return
+    lastNetworkPositionRef.current = key
+    posRef.current = { x: player.x, y: player.y }
+  }, [joined, player?.x, player?.y, player?.teleportAt])
 
   useEffect(() => {
     const teleportAt = player?.teleportAt || 0
@@ -534,80 +322,46 @@ export default function GameCanvas({
       ctx.fill()
 
       if (ghost) {
-        // The grim-reaper sprite is redrawn as a clean vector silhouette.
-        // Mirror the complete character when its horizontal travel direction changes.
+        // The supplied reaper character is rendered as a sprite; its complete
+        // silhouette is mirrored when the player changes horizontal direction.
         ctx.scale(peer.facing < 0 ? -1 : 1, 1)
-        const pulse = 1 + Math.sin(elapsed * 3.4) * .045
+        const sprite = ghostSpriteRef.current
         ctx.save()
-        ctx.rotate(elapsed * .25)
-        ctx.strokeStyle = 'rgba(168,125,255,.26)'
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.ellipse(0, 7, 28 * pulse, 17, .2, 0, Math.PI * 2)
-        ctx.stroke()
+        ctx.shadowColor = 'rgba(125,82,190,.55)'
+        ctx.shadowBlur = 13
+        if (sprite?.complete && sprite.naturalWidth > 0) {
+          ctx.drawImage(sprite, -31, -35, 62, 70)
+        } else {
+          ctx.fillStyle = '#e9e3f0'
+          ctx.strokeStyle = '#796b8d'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.moveTo(-15, -7)
+          ctx.quadraticCurveTo(-23, 10, -18, 25)
+          ctx.quadraticCurveTo(-10, 32, 0, 25)
+          ctx.quadraticCurveTo(11, 32, 18, 23)
+          ctx.quadraticCurveTo(22, 8, 13, -8)
+          ctx.closePath()
+          ctx.fill()
+          ctx.stroke()
+          ctx.fillStyle = '#21192f'
+          ctx.beginPath()
+          ctx.arc(0, -17, 17, Math.PI, 0)
+          ctx.lineTo(14, -4)
+          ctx.lineTo(-14, -4)
+          ctx.closePath()
+          ctx.fill()
+          ctx.fillStyle = '#fff'
+          ctx.beginPath()
+          ctx.ellipse(-6, -13, 2.5, 4, 0, 0, Math.PI * 2)
+          ctx.ellipse(6, -13, 2.5, 4, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
         ctx.restore()
-
-        // Floating robe with a soft lilac edge.
-        ctx.shadowColor = 'rgba(132,82,214,.65)'
-        ctx.shadowBlur = 16
-        ctx.fillStyle = '#eee9f5'
-        ctx.strokeStyle = '#78608f'
-        ctx.lineWidth = 1.8
+        ctx.strokeStyle = 'rgba(166,132,220,.6)'
+        ctx.lineWidth = 1.4
         ctx.beginPath()
-        ctx.moveTo(-13, -6)
-        ctx.quadraticCurveTo(-23, 8, -18, 25)
-        ctx.quadraticCurveTo(-15, 30, -9, 25)
-        ctx.quadraticCurveTo(-2, 33, 4, 25)
-        ctx.quadraticCurveTo(12, 31, 18, 23)
-        ctx.quadraticCurveTo(22, 8, 13, -7)
-        ctx.closePath()
-        ctx.fill()
-        ctx.stroke()
-        ctx.shadowBlur = 0
-
-        // Hood and dark face opening, matching the supplied reaper artwork.
-        ctx.fillStyle = '#282039'
-        ctx.strokeStyle = '#806b9b'
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.moveTo(-17, -5)
-        ctx.quadraticCurveTo(-21, -28, 0, -31)
-        ctx.quadraticCurveTo(22, -28, 17, -4)
-        ctx.quadraticCurveTo(13, 5, 8, 8)
-        ctx.lineTo(-8, 8)
-        ctx.closePath()
-        ctx.fill()
-        ctx.stroke()
-        ctx.fillStyle = '#f8f5ff'
-        ctx.beginPath()
-        ctx.ellipse(-6, -12, 2.8, 4.5, -.1, 0, Math.PI * 2)
-        ctx.ellipse(6, -12, 2.8, 4.5, .1, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = '#8d70b4'
-        ctx.beginPath()
-        ctx.arc(0, 0, 3, 0, Math.PI * 2)
-        ctx.fill()
-
-        // Scythe staff and curved blade.
-        ctx.strokeStyle = '#bd8a63'
-        ctx.lineWidth = 3.2
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(-17, 12)
-        ctx.lineTo(25, -24)
-        ctx.stroke()
-        ctx.strokeStyle = '#d7d0e4'
-        ctx.lineWidth = 4.2
-        ctx.beginPath()
-        ctx.moveTo(20, -23)
-        ctx.quadraticCurveTo(38, -45, 51, -35)
-        ctx.quadraticCurveTo(39, -39, 29, -19)
-        ctx.stroke()
-        ctx.strokeStyle = '#8b75a8'
-        ctx.lineWidth = 1.2
-        ctx.beginPath()
-        ctx.moveTo(23, -22)
-        ctx.quadraticCurveTo(40, -43, 48, -36)
+        ctx.ellipse(0, 8, 26 + Math.sin(elapsed * 3) * 2, 16, 0, 0, Math.PI * 2)
         ctx.stroke()
       } else if (image && image.complete && image.naturalWidth > 0) {
         ctx.save()
@@ -640,17 +394,17 @@ export default function GameCanvas({
       }
 
       if (admin) {
-        ctx.shadowColor = 'rgba(90,220,235,.68)'
+        ctx.shadowColor = 'rgba(104,169,148,.42)'
         ctx.shadowBlur = 16
-        ctx.strokeStyle = 'rgba(124,226,239,.92)'
+        ctx.strokeStyle = 'rgba(154,201,180,.86)'
         ctx.lineWidth = 1.8
         ctx.beginPath()
         ctx.arc(0, 0, 21, 0, Math.PI * 2)
         ctx.stroke()
         ctx.shadowBlur = 0
         // Small cyan signal chevron, not a gold crown.
-        ctx.fillStyle = '#9be8f2'
-        ctx.strokeStyle = '#245a6b'
+        ctx.fillStyle = '#c4e1cf'
+        ctx.strokeStyle = '#436b59'
         ctx.lineWidth = 1
         ctx.beginPath()
         ctx.moveTo(-8, -27)
@@ -671,10 +425,10 @@ export default function GameCanvas({
       if (peer.jailed) {
         // Containment prism: a cool geometric cage instead of rusty bars.
         ctx.save()
-        ctx.strokeStyle = 'rgba(107,211,226,.9)'
-        ctx.fillStyle = 'rgba(66,153,173,.12)'
+        ctx.strokeStyle = 'rgba(118,135,132,.9)'
+        ctx.fillStyle = 'rgba(84,100,96,.16)'
         ctx.lineWidth = 1.7
-        ctx.shadowColor = 'rgba(83,205,226,.45)'
+        ctx.shadowColor = 'rgba(82,100,93,.28)'
         ctx.shadowBlur = 12
         ctx.beginPath()
         ctx.moveTo(0, -29); ctx.lineTo(24, -15); ctx.lineTo(24, 15)
@@ -722,16 +476,16 @@ export default function GameCanvas({
         rounded(ctx, -width / 2, labelY - 10, width, 21, 8)
         ctx.fill()
         if (admin) {
-          ctx.strokeStyle = 'rgba(117,220,235,.88)'
+          ctx.strokeStyle = 'rgba(154,201,180,.72)'
           ctx.lineWidth = 1
           ctx.stroke()
-          ctx.fillStyle = '#9be8f2'
+          ctx.fillStyle = '#c4e1cf'
           ctx.font = 'bold 12px sans-serif'
           ctx.textAlign = 'left'
           ctx.textBaseline = 'middle'
           ctx.fillText('✦', -width / 2 + 8, labelY + 1)
         }
-        ctx.fillStyle = admin ? '#baf4f8' : '#f3f4ec'
+        ctx.fillStyle = admin ? '#d4e8d8' : '#f3f4ec'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(label, admin ? 4 : 0, labelY + 1, width - (admin ? 27 : 12))
@@ -748,11 +502,11 @@ export default function GameCanvas({
         rounded(ctx, -width / 2, bubbleY - 12, width, 24, 8)
         ctx.fill()
         if (ghost || admin) {
-          ctx.strokeStyle = ghost ? '#b89bff' : '#7ddbe7'
+          ctx.strokeStyle = ghost ? '#b89bff' : '#9ac9ad'
           ctx.lineWidth = 1
           ctx.stroke()
         }
-        ctx.fillStyle = ghost ? '#e9d5ff' : admin ? '#c4f4f7' : '#344238'
+        ctx.fillStyle = ghost ? '#e9d5ff' : admin ? '#d9eadb' : '#344238'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(text, 0, bubbleY, width - 12)
@@ -840,6 +594,7 @@ export default function GameCanvas({
       let dx = keyX + clamp(move.x || 0, -1, 1)
       let dy = keyY + clamp(move.y || 0, -1, 1)
       const magnitude = Math.hypot(dx, dy)
+      if (Math.abs(dx) > .035) facingRef.current = dx > 0 ? 1 : -1
       if (magnitude > 1) {
         dx /= magnitude
         dy /= magnitude
@@ -854,8 +609,8 @@ export default function GameCanvas({
         position.x += (currentPlayer.grabTarget.x - position.x) * alpha
         position.y += (currentPlayer.grabTarget.y - position.y) * alpha
       } else if (joined && !frozen && !isChatOpenRef.current && magnitude > 0) {
-        const speed = (controlsRef.current.sprinting || keys.has('shift')) ? 330 : 218
-        const radius = 14 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
+        const speed = (controlsRef.current.sprinting || keys.has('shift')) ? 405 : 278
+        const radius = 18 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const stepX = dx * speed * dt
         const stepY = dy * speed * dt
         // Sub-stepping prevents tunnelling through small obstacles on slow frames.
@@ -873,7 +628,7 @@ export default function GameCanvas({
       if (joined && fling) {
         fling.age += dt
         fling.vy += 1380 * dt
-        const radius = 14 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
+        const radius = 18 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const flingStepX = fling.vx * dt
         const flingStepY = fling.vy * dt
         const flingSteps = Math.max(1, Math.ceil(Math.max(Math.abs(flingStepX), Math.abs(flingStepY)) / 6))
