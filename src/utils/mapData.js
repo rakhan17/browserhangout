@@ -1,110 +1,127 @@
-export const WORLD = Object.freeze({ width: 3200, height: 4600 })
-export const PARK = Object.freeze({ x: 1540, y: 3650, width: 1180, height: 700 })
-export const PLAZA = Object.freeze({ x: 1540, y: 3650, rx: 330, ry: 240 })
-export const FOUNTAIN = Object.freeze({ x: 1540, y: 3650, r: 58 })
-export const WATERFALL = Object.freeze({ x: 1540, y: 3370, w: 360, h: 180 })
-export const COAST = Object.freeze({ left: 100, top: 100, right: 3100, bottom: 4500 })
+const SCALE = 4000 / 520
+const p = (x, y) => ({ x: x * SCALE, y: y * SCALE })
+const rect = (x, y, width, height, extra = {}) => ({
+  x: x * SCALE, y: y * SCALE, width: width * SCALE, height: height * SCALE, ...extra
+})
 
-const road = (x, y, width, height, name, major = false) => ({ x, y, width, height, name, major })
+export const WORLD = Object.freeze({ width: 4000, height: 6154 })
+export const COAST = Object.freeze({ left: 145, top: 145, right: 3855, bottom: 6009 })
+
+export const PARK = Object.freeze({
+  x: 190 * SCALE, y: 666 * SCALE, width: 250 * SCALE, height: 198 * SCALE
+})
+export const PLAZA = Object.freeze({
+  x: 190 * SCALE, y: 674 * SCALE, rx: 105 * SCALE, ry: 78 * SCALE
+})
+export const FOUNTAIN = Object.freeze({ x: 190 * SCALE, y: 690 * SCALE, r: 22 * SCALE })
+export const WATERFALL = Object.freeze({ x: 190 * SCALE, y: 646 * SCALE, w: 92 * SCALE, h: 52 * SCALE })
+
 export const ROADS = [
-  road(1840, 130, 148, 4340, 'Central Avenue', true),
-  road(530, 130, 108, 4340, 'West Boulevard'),
-  road(2660, 130, 108, 4340, 'East Boulevard'),
-  road(120, 620, 2960, 126, 'North Cross Street', true),
-  road(120, 1510, 2960, 126, 'Market Street', true),
-  road(120, 2420, 2960, 126, 'Residential Drive', true),
-  road(120, 3190, 2960, 112, 'Parkway'),
-  road(120, 4310, 2960, 126, 'South Avenue', true),
-  road(1080, 620, 92, 890, 'West Lane'),
-  road(2260, 1636, 92, 784, 'East Lane'),
-  road(1080, 2546, 92, 644, 'Park Lane'),
-  road(2260, 2546, 92, 644, 'Park Lane East')
+  rect(335, 28, 36, 744, { name: 'Central Boulevard', major: true }),
+  rect(39, 188, 313, 38, { name: 'North Cross Street', major: true }),
+  rect(39, 341, 305, 38, { name: 'Market Street', major: true }),
+  rect(41, 475, 299, 36, { name: 'Residential Drive', major: true }),
+  rect(132, 208, 26, 152, { name: 'West Lane' }),
+  rect(232, 360, 26, 133, { name: 'East Lane' }),
+  rect(344, 188, 136, 38, { name: 'East Cross Street' }),
+  rect(340, 341, 140, 38, { name: 'Garden Street' }),
+  rect(338, 475, 132, 36, { name: 'South Street' })
 ]
 
 const houseRows = [
-  { y: 250, xs: [220, 365, 690, 835, 1190, 1335, 2260, 2410, 2780], roof: 0 },
-  { y: 850, xs: [220, 365, 690, 835, 1190, 1335, 2260, 2410, 2780], roof: 1 },
-  { y: 1740, xs: [220, 365, 690, 835, 1190, 1335, 2260, 2410, 2780], roof: 2 },
-  { y: 2070, xs: [220, 365, 690, 835, 1190, 1335, 2260, 2410, 2780], roof: 3 },
-  { y: 2645, xs: [220, 365, 690, 835, 1190, 1335, 2410, 2780], roof: 0 },
-  { y: 2860, xs: [220, 365, 690, 835, 1190, 1335, 2410, 2780], roof: 1 },
-  { y: 4410, xs: [220, 365, 690, 835, 1190, 1335, 2260, 2410, 2780], roof: 2 }
+  { y: 101, xs: [84, 145, 206, 267], type: 0 },
+  { y: 158, xs: [84, 145, 206, 267], type: 1 },
+  { y: 267, xs: [84, 145, 206, 267], type: 2 },
+  { y: 321, xs: [84, 145, 206, 267], type: 0 },
+  { y: 418, xs: [86, 148, 210, 272], type: 1 },
+  { y: 101, xs: [398], type: 2 },
+  { y: 158, xs: [398], type: 0 },
+  { y: 267, xs: [398], type: 1 },
+  { y: 321, xs: [398], type: 2 },
+  { y: 418, xs: [398], type: 0 }
 ]
-const roofColors = ['#b9674f', '#5d8291', '#82916b', '#85878b']
-export const HOUSES = houseRows.flatMap((row, rowIndex) => row.xs.map((x, index) => {
-  const width = index % 3 === 0 ? 108 : 116
-  const height = rowIndex % 2 === 0 ? 116 : 108
-  return {
-    id: 'house-' + rowIndex + '-' + index,
-    x, y: row.y + (index % 2) * 20, width, height,
-    roof: roofColors[(row.roof + index) % roofColors.length],
-    wall: ['#e7ddc9', '#d7dfd6', '#d7d3c9', '#e3d5c9'][(rowIndex + index) % 4],
-    doorSide: index % 2 ? 'south' : 'east'
-  }
-}))
-
-const treeCandidates = [
-  ...Array.from({ length: 34 }, (_, i) => ({ x: 175 + (i % 2) * 205, y: 170 + Math.floor(i / 2) * 255, r: 24 + (i % 3) * 3 })),
-  ...Array.from({ length: 34 }, (_, i) => ({ x: 2840 + (i % 2) * 180, y: 170 + Math.floor(i / 2) * 255, r: 24 + (i % 3) * 3 })),
-  ...Array.from({ length: 18 }, (_, i) => ({ x: 770 + (i % 3) * 205, y: 330 + Math.floor(i / 3) * 680, r: 20 + (i % 4) * 3 })),
-  ...Array.from({ length: 18 }, (_, i) => ({ x: 2410 + (i % 3) * 125, y: 330 + Math.floor(i / 3) * 680, r: 20 + (i % 4) * 3 })),
-  ...Array.from({ length: 22 }, (_, i) => ({ x: 1010 + (i % 6) * 108, y: 3500 + Math.floor(i / 6) * 165, r: 22 + (i % 3) * 4 }))
-]
-export const TREES = treeCandidates.filter(tree => {
-  const inPlaza = Math.abs(tree.x - PLAZA.x) < PLAZA.rx + tree.r + 28 && Math.abs(tree.y - PLAZA.y) < PLAZA.ry + tree.r + 28
-  const inBuilding = HOUSES.some(house =>
-    tree.x + tree.r > house.x - 8 && tree.x - tree.r < house.x + house.width + 8 &&
-    tree.y + tree.r > house.y - 8 && tree.y - tree.r < house.y + house.height + 8
-  )
-  const onRoad = ROADS.some(road =>
-    tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
-    tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
-  )
-  return !inPlaza && !inBuilding && !onRoad
-})
-
-export const BENCHES = [
-  { x: 1300, y: 3490, a: 0 }, { x: 1780, y: 3490, a: 0 },
-  { x: 1300, y: 3820, a: Math.PI }, { x: 1780, y: 3820, a: Math.PI },
-  { x: 1540, y: 3460, a: Math.PI / 2 }, { x: 1540, y: 3840, a: -Math.PI / 2 }
-]
-export const ROCKS = [
-  { x: 1220, y: 3380, r: 18 }, { x: 1860, y: 3380, r: 18 },
-  { x: 1200, y: 3950, r: 20 }, { x: 1880, y: 3950, r: 20 }
-]
-export const FLOWER_BEDS = Array.from({ length: 16 }, (_, id) => {
-  const angle = id * Math.PI * 2 / 16
-  return { x: PLAZA.x + Math.cos(angle) * 395, y: PLAZA.y + Math.sin(angle) * 292, r: 18 }
-})
+const roofColors = ['#b9674f', '#698a9a', '#87916e', '#85878b']
+export const HOUSES = houseRows.flatMap((row, rowIndex) => row.xs.map((cx, index) => ({
+  id: 'home-' + rowIndex + '-' + index,
+  x: (cx - 17) * SCALE,
+  y: (row.y - 15) * SCALE,
+  width: 34 * SCALE,
+  height: 32 * SCALE,
+  roof: roofColors[(row.type + index) % roofColors.length],
+  wall: ['#e7dfce', '#dce4dc', '#e8dfcf'][(rowIndex + index) % 3],
+  doorSide: 'south'
+})))
 export const BUILDINGS = HOUSES
 export const INTERIOR_BUILDINGS = []
 
+const treePoints = [
+  ...Array.from({ length: 10 }, (_, i) => ({ x: 43, y: 53 + i * 47 })),
+  ...Array.from({ length: 10 }, (_, i) => ({ x: 478, y: 52 + i * 47 })),
+  ...Array.from({ length: 7 }, (_, i) => ({ x: 84 + i * 31, y: 575 + (i % 2) * 8 })),
+  ...Array.from({ length: 7 }, (_, i) => ({ x: 83 + i * 31, y: 750 - (i % 2) * 8 })),
+  { x: 310, y: 82 }, { x: 310, y: 134 }, { x: 300, y: 260 }, { x: 300, y: 411 }
+]
+export const TREES = treePoints.map((tree, index) => ({
+  x: tree.x * SCALE,
+  y: tree.y * SCALE,
+  r: (index % 3 === 0 ? 10 : 8) * SCALE
+}))
+export const ALL_TREES = TREES
+
+export const BENCHES = [
+  { x: 125 * SCALE, y: 650 * SCALE, a: 0 },
+  { x: 256 * SCALE, y: 650 * SCALE, a: 0 },
+  { x: 125 * SCALE, y: 704 * SCALE, a: Math.PI },
+  { x: 256 * SCALE, y: 704 * SCALE, a: Math.PI }
+]
+export const ROCKS = [
+  { x: 96 * SCALE, y: 604 * SCALE, r: 6 * SCALE },
+  { x: 284 * SCALE, y: 604 * SCALE, r: 6 * SCALE },
+  { x: 95 * SCALE, y: 732 * SCALE, r: 6 * SCALE },
+  { x: 285 * SCALE, y: 732 * SCALE, r: 6 * SCALE }
+]
+export const FLOWER_BEDS = [
+  { x: 110 * SCALE, y: 615 * SCALE, r: 12 * SCALE },
+  { x: 270 * SCALE, y: 615 * SCALE, r: 12 * SCALE },
+  { x: 110 * SCALE, y: 728 * SCALE, r: 12 * SCALE },
+  { x: 270 * SCALE, y: 728 * SCALE, r: 12 * SCALE }
+]
+
 export function getSpawnPoint() {
-  return { x: 1540, y: 4050 }
+  return p(190, 735)
 }
 
-export function isWalkable(x, y, radius = 14) {
+export function isWalkable(x, y, radius = 16) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false
   if (x < COAST.left + radius || y < COAST.top + radius ||
       x > COAST.right - radius || y > COAST.bottom - radius) return false
 
-  // Buildings have solid footprints; lawns, sidewalks, and streets stay traversable.
   for (const house of HOUSES) {
-    if (x + radius > house.x && x - radius < house.x + house.width &&
-        y + radius > house.y && y - radius < house.y + house.height) return false
+    const inside = x + radius > house.x && x - radius < house.x + house.width &&
+      y + radius > house.y && y - radius < house.y + house.height
+    if (!inside) continue
+    const doorX = house.x + house.width / 2
+    const atDoor = Math.abs(x - doorX) < 13 * SCALE && y > house.y + house.height - 9 * SCALE
+    if (!atDoor) return false
   }
+
   for (const tree of TREES) {
     if (Math.hypot(x - tree.x, y - tree.y) < tree.r + radius * .72) return false
   }
   for (const bench of BENCHES) {
-    if (Math.abs(x - bench.x) < 34 + radius && Math.abs(y - bench.y) < 12 + radius) return false
+    if (Math.abs(x - bench.x) < 18 * SCALE + radius &&
+        Math.abs(y - bench.y) < 7 * SCALE + radius) return false
   }
   for (const rock of ROCKS) {
     if (Math.hypot(x - rock.x, y - rock.y) < rock.r + radius) return false
   }
-  if (Math.hypot(x - FOUNTAIN.x, y - FOUNTAIN.y) < FOUNTAIN.r + radius + 10) return false
+
+  // The fountain basin and stepped waterfall are water hazards.
+  if (Math.hypot(x - FOUNTAIN.x, y - FOUNTAIN.y) < FOUNTAIN.r + radius * .65) return false
   if (x > WATERFALL.x - WATERFALL.w / 2 - radius &&
       x < WATERFALL.x + WATERFALL.w / 2 + radius &&
-      y > WATERFALL.y - 24 - radius && y < WATERFALL.y + WATERFALL.h / 2 + radius) return false
+      y > WATERFALL.y - WATERFALL.h / 2 - radius &&
+      y < WATERFALL.y + WATERFALL.h / 2 + radius) return false
+
   return true
 }
