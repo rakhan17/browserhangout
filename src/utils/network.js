@@ -73,6 +73,7 @@ export function connectRoom({
     emote: '',
     emoteUntil: 0,
     jailed: false,
+    jailedBy: '',
     grabbedBy: '',
     grabTarget: null,
     frozenUntil: 0,
@@ -116,6 +117,7 @@ export function connectRoom({
         emote: '',
         emoteUntil: 0,
         jailed: false,
+        jailedBy: '',
         grabbedBy: '',
         grabTarget: null,
         frozenUntil: 0,
@@ -133,7 +135,7 @@ export function connectRoom({
     const peer = ensurePeer(peerId)
     for (const key of [
       'name', 'region', 'isAdmin', 'ghostMode', 'safeMode', 'scale', 'emote',
-      'emoteUntil', 'jailed', 'grabbedBy', 'grabTarget', 'frozenUntil',
+      'emoteUntil', 'jailed', 'jailedBy', 'grabbedBy', 'grabTarget', 'frozenUntil',
       'fling', 'chatText', 'chatExpiresAt', 'teleportAt'
     ]) {
       if (data[key] !== undefined) peer[key] = data[key]
@@ -204,17 +206,20 @@ export function connectRoom({
     switch (data.type) {
       case 'jail':
         local.jailed = true
+        local.jailedBy = peerId
         local.grabbedBy = ''
         local.grabTarget = null
         local.fling = null
         break
       case 'release':
         local.jailed = false
+        local.jailedBy = ''
         local.grabbedBy = ''
         local.grabTarget = null
         break
       case 'grab':
         local.jailed = true
+        local.jailedBy = peerId
         local.grabbedBy = peerId
         local.grabTarget = { x: local.x, y: local.y }
         local.fling = null
@@ -222,6 +227,7 @@ export function connectRoom({
       case 'ungrab':
         if (local.grabbedBy && local.grabbedBy !== peerId) return
         local.jailed = false
+        local.jailedBy = ''
         local.grabbedBy = ''
         local.grabTarget = null
         break
@@ -235,6 +241,7 @@ export function connectRoom({
         break
       case 'fling':
         local.jailed = false
+        local.jailedBy = ''
         local.grabbedBy = ''
         local.grabTarget = null
         local.fling = {
@@ -245,11 +252,16 @@ export function connectRoom({
         }
         break
       case 'freeze':
+        local.jailed = false
+        local.jailedBy = ''
+        local.grabbedBy = ''
+        local.grabTarget = null
         local.frozenUntil = until
         break
       case 'summon':
         if (Number.isFinite(data.x) && Number.isFinite(data.y)) {
           local.jailed = false
+          local.jailedBy = ''
           local.grabbedBy = ''
           local.grabTarget = null
           local.x = clamp(data.x + 42, 100, WORLD.width - 100)
@@ -284,7 +296,9 @@ export function connectRoom({
   room.onPeerLeave(({ peerId }) => {
     peers.delete(peerId)
     grabbedTargets.delete(peerId)
-    if (local.grabbedBy === peerId) {
+    if (local.grabbedBy === peerId || local.jailedBy === peerId) {
+      local.jailed = false
+      local.jailedBy = ''
       local.grabbedBy = ''
       local.grabTarget = null
       local.jailed = false
@@ -370,7 +384,7 @@ export function connectRoom({
     if (!peer) return
     adminAction.send({ target, type, ...extra }, { target })
     if (type === 'grab') grabbedTargets.add(target)
-    if (type === 'ungrab' || type === 'release' || type === 'fling' || type === 'summon') {
+    if (type === 'ungrab' || type === 'release' || type === 'fling' || type === 'summon' || type === 'jail' || type === 'freeze') {
       grabbedTargets.delete(target)
     }
   }
