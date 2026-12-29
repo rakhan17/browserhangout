@@ -59,13 +59,16 @@ const treePoints = [
   ...Array.from({ length: 10 }, (_, i) => ({ x: 478, y: 52 + i * 47 })),
   ...Array.from({ length: 7 }, (_, i) => ({ x: 84 + i * 31, y: 575 + (i % 2) * 8 })),
   ...Array.from({ length: 7 }, (_, i) => ({ x: 83 + i * 31, y: 750 - (i % 2) * 8 })),
-  { x: 310, y: 82 }, { x: 310, y: 134 }, { x: 300, y: 260 }, { x: 300, y: 411 }
+  // Small street-side saplings are drawn into the map art, not treated as solid trees.
 ]
 export const TREES = treePoints.map((tree, index) => ({
   x: tree.x * SCALE,
   y: tree.y * SCALE,
-  r: (index % 3 === 0 ? 10 : 8) * SCALE
-}))
+  r: (index % 3 === 0 ? 8 : 6) * SCALE
+})).filter(tree => !ROADS.some(road =>
+  tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
+  tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
+))
 export const ALL_TREES = TREES
 
 export const BENCHES = [
