@@ -80,7 +80,7 @@ export default function App() {
   const [ghostMode, setGhostMode] = useState(false)
   const [selfScale, setSelfScale] = useState('1')
   const [targetScale, setTargetScale] = useState('1')
-  const [chatPanel, setChatPanel] = useState(false)
+  const [chatPanel, setChatPanel] = useState(typeof window !== 'undefined' && window.innerWidth >= 768)
   const [mapVisible, setMapVisible] = useState(typeof window !== 'undefined' && window.innerWidth >= 768)
   const [emotePanel, setEmotePanel] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
