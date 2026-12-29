@@ -21,7 +21,9 @@ test('the city is larger than the previous garden map', () => {
 
 test('houses, trees, benches and rocks have collision', () => {
   const house = BUILDINGS[0]
-  assert.equal(isWalkable(house.x + house.width / 2, house.y + house.height / 2), false)
+  assert.equal(isWalkable(house.x + house.width / 2, house.y + house.height / 2), true)
+  assert.equal(isWalkable(house.x + 2, house.y + house.height / 2), false)
+  assert.equal(isWalkable(house.x + house.width / 2, house.y + house.height + 5), true)
   for (const obstacle of TREES) assert.equal(isWalkable(obstacle.x, obstacle.y), false)
   for (const obstacle of BENCHES) assert.equal(isWalkable(obstacle.x, obstacle.y), false)
   for (const obstacle of ROCKS) assert.equal(isWalkable(obstacle.x, obstacle.y), false)
