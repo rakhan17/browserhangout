@@ -134,6 +134,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid rgba(125,219,231,
   position: absolute; z-index: 12; top: 82px; right: 24px; display: flex; flex-direction: column;
   width: 330px; max-height: min(54dvh, 510px); overflow: hidden; border-radius: 17px;
 }
+.chat-window:not(.is-open) { display: none; }
 .panel-heading { display: flex; align-items: center; gap: 10px; padding: 15px 15px 13px; border-bottom: 1px solid var(--line); }
 .panel-heading > div:first-child { flex: 1; }
 .panel-eyebrow { margin: 0 0 4px; color: #6f899f; font-size: 8px; font-weight: 900; letter-spacing: .17em; }
