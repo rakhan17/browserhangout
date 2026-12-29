@@ -55,7 +55,7 @@ export default function App() {
   const [messages, setMessages] = useState([])
   const [chatOpen, setChatOpen] = useState(false)
   const [chatInput, setChatInput] = useState('')
-  const [localChat, setLocalChat] = useState(null)
+  const [localChat, setLocalChat] = useState([])
   const [safeMode, setSafeMode] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [adminTarget, setAdminTarget] = useState(null)
@@ -134,7 +134,7 @@ export default function App() {
     setStatus('idle')
     setPlayers([])
     setMessages([])
-    setLocalChat(null)
+    setLocalChat([])
     localPosition.current = getSpawnPoint()
     setName(originalNameInput.current)
     setSafeMode(false)
@@ -156,7 +156,7 @@ export default function App() {
       text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode && !safeMode,
       ghostMode: localPlayer.ghostMode, safeMode
     })
-    setLocalChat({ text, expiresAt: at + 6000 })
+    setLocalChat(old => [...(Array.isArray(old) ? old : []), { id: crypto.randomUUID(), text, at, expiresAt: at + 5000 }].filter(item => item.expiresAt > at).slice(-3))
     network.current.sendMessage(text)
     setChatInput('')
     closeChat()
@@ -228,11 +228,7 @@ export default function App() {
     }
   }
 
-  const onAnalogMove = (value) => setMoveVector(previous => {
-    const x = (dpadKeys.current.has('right') ? 1 : 0) - (dpadKeys.current.has('left') ? 1 : 0)
-    const y = (dpadKeys.current.has('down') ? 1 : 0) - (dpadKeys.current.has('up') ? 1 : 0)
-    return { analog: value, x: Math.max(-1, Math.min(1, value.x + x)), y: Math.max(-1, Math.min(1, value.y + y)) }
-  })
+  const onAnalogMove = (value) => setMoveVector({ x: value.x, y: value.y })
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -367,9 +363,9 @@ export default function App() {
             <button className="quiet-button" onClick={() => { setSelfScale('1'); setLocalPlayer(p => ({...p, scale:1})); network.current?.updateProfile({scale:1}) }}>Reset</button>
           </div><p className="field-help">Enter a multiplier from 0.08× to 8×.</p></div>
           <button className={'ghost-toggle ' + (ghostMode ? 'enabled' : '')} onClick={toggleGhostMode}>
-            <div className="ghost-toggle-icon"><Ghost size={19}/></div><div><b>Reaper disguise</b><span>{ghostMode ? 'Active · identity concealed' : 'Wear the spectral cloak and scythe'}</span></div><span className="toggle-state">{ghostMode ? 'ON' : 'OFF'}</span>
+            <div className="ghost-toggle-icon"><Ghost size={19}/></div><div><b>Ghost mode</b><span>{ghostMode ? 'Active · identity concealed' : 'Become a quiet white ghost'}</span></div><span className="toggle-state">{ghostMode ? 'ON' : 'OFF'}</span>
           </button>
-          <div className="modal-footer"><span>Sage identity accent · restrained and low-glare.</span><button onClick={() => setAdminPanel(false)}>Done</button></div>
+          <div className="modal-footer"><span>A plain white ghost with a violet movement trail.</span><button onClick={() => setAdminPanel(false)}>Done</button></div>
         </section>
       </div>}
 
