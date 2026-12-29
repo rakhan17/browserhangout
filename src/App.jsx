@@ -8,6 +8,7 @@ import {
 import GameCanvas from './components/GameCanvas'
 import { connectRoom, detectRegion, regionFlag } from './utils/network'
 import { compressAvatar } from './utils/avatar'
+import { getSpawnPoint } from './utils/mapData'
 
 const readStorage = (key) => { try { return localStorage.getItem(key) || '' } catch { return '' } }
 const savedName = readStorage('browserhangout-name')
@@ -91,7 +92,7 @@ export default function App() {
   const originalName = useRef(savedName)
   const originalNameInput = useRef(savedName)
   const originalAvatar = useRef(savedAvatar)
-  const localPosition = useRef({ x: 1540, y: 4050 })
+  const localPosition = useRef(getSpawnPoint())
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
@@ -155,7 +156,7 @@ export default function App() {
     setPlayers([])
     setMessages([])
     setLocalChat(null)
-    localPosition.current = { x: 1540, y: 4050 }
+    localPosition.current = getSpawnPoint()
     setName(originalNameInput.current)
     setSafeMode(false)
     setGhostMode(false)
@@ -405,8 +406,10 @@ export default function App() {
           <button className="mobile-action" onClick={() => setEmotePanel(value => !value)}><Smile size={19}/><span>EMOTE</span></button>
         </div>
         <div className="mobile-utility-row">
+          <button onClick={() => avatarInputRef.current?.click()} aria-label="Change avatar"><Camera size={17}/></button>
           <button onClick={toggleSafeMode} aria-label="Toggle privacy">{safeMode ? <ShieldOff size={17}/> : <ShieldCheck size={17}/>}</button>
-          {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} aria-label="Admin tools"><Settings2 size={17}/>}</button>}
+          {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} aria-label="Admin tools"><Settings2 size={17}/></button>}
+          <button onClick={leave} aria-label="Leave map"><LogOut size={17}/></button>
         </div>
       </div>
 
