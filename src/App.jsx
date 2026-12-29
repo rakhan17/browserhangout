@@ -276,7 +276,7 @@ export default function App() {
       joined={joined} player={localPlayer} players={players} localChat={localChat}
       isChatOpenRef={isChatOpenRef} onMove={sendPosition} onSelectPlayer={setAdminTarget}
       onEmote={(emoji) => network.current?.sendEmote(emoji)}
-      moveVector={moveVector} sprinting={sprinting} minimapVisible={false}
+      moveVector={moveVector} sprinting={false} minimapVisible={false}
     />
     <div className="world-vignette" />
 
