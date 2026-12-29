@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import {
-  ALL_TREES, BENCHES, COAST, FLOWER_BEDS, FOUNTAIN, getSpawnPoint,
-  isWalkable, PLAZA, ROCKS, WATERFALL, WORLD
+  BENCHES, BUILDINGS, COAST, FLOWER_BEDS, FOUNTAIN, getSpawnPoint,
+  isWalkable, PARK, PLAZA, ROADS, ROCKS, TREES, WATERFALL, WORLD
 } from '../utils/mapData'
 import { decodeAvatar } from '../utils/avatar'
 
@@ -43,136 +43,227 @@ function buildMap() {
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvas
 
-  const sea = ctx.createLinearGradient(0, 0, WORLD.width, WORLD.height)
-  sea.addColorStop(0, '#397c91')
-  sea.addColorStop(.55, '#28677d')
-  sea.addColorStop(1, '#1d5268')
-  ctx.fillStyle = sea
+  // A full-size residential district inspired by the uploaded isometric town plan.
+  ctx.fillStyle = '#78915e'
   ctx.fillRect(0, 0, WORLD.width, WORLD.height)
-
-  // Warm sand rim and layered grassy island.
-  ctx.fillStyle = '#cfb27e'
-  rounded(ctx, 60, 60, WORLD.width - 120, WORLD.height - 120, 180)
-  ctx.fill()
-  ctx.fillStyle = '#9aaa79'
-  rounded(ctx, 83, 83, WORLD.width - 166, WORLD.height - 166, 162)
-  ctx.fill()
-  ctx.fillStyle = '#8da979'
-  rounded(ctx, 104, 104, WORLD.width - 208, WORLD.height - 208, 144)
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(237,222,176,.48)'
-  ctx.lineWidth = 5
-  rounded(ctx, 75, 75, WORLD.width - 150, WORLD.height - 150, 170)
-  ctx.stroke()
-
-  // Subtle lawn texture, kept deterministic so the cache is stable.
-  for (let i = 0; i < 2700; i++) {
-    const x = 145 + (i * 173) % 2310
-    const y = 145 + (i * 97) % 1610
-    ctx.fillStyle = i % 4 === 0 ? 'rgba(222,238,191,.12)' : 'rgba(48,89,55,.075)'
+  for (let i = 0; i < 5400; i++) {
+    const x = 90 + (i * 197) % 3020
+    const y = 90 + (i * 113) % 4420
+    ctx.fillStyle = i % 3 ? 'rgba(38,75,48,.09)' : 'rgba(229,232,177,.12)'
     ctx.beginPath()
-    ctx.ellipse(x, y, 1.5 + i % 3, 1 + i % 2, (i % 9) * .12, 0, Math.PI * 2)
+    ctx.ellipse(x, y, 2 + i % 3, 1.2 + i % 2, (i % 7) * .19, 0, Math.PI * 2)
     ctx.fill()
   }
 
-  // A quiet, pale-stone garden promenade with no city streets or buildings.
-  ctx.fillStyle = '#b7b39f'
-  ctx.beginPath()
-  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx + 32, PLAZA.ry + 27, 0, 0, Math.PI * 2)
+  // Soft perimeter planting, tree belts and green verges.
+  ctx.fillStyle = '#667f52'
+  ctx.fillRect(70, 70, WORLD.width - 140, 34)
+  ctx.fillRect(70, WORLD.height - 104, WORLD.width - 140, 34)
+  ctx.fillRect(70, 70, 34, WORLD.height - 140)
+  ctx.fillRect(WORLD.width - 104, 70, 34, WORLD.height - 140)
+
+  // Road beds and raised sidewalks.
+  for (const r of ROADS) {
+    const pad = r.major ? 19 : 15
+    ctx.fillStyle = '#bdbba9'
+    rounded(ctx, r.x - pad, r.y - pad, r.width + pad * 2, r.height + pad * 2, 17)
+    ctx.fill()
+    ctx.fillStyle = '#777d7d'
+    rounded(ctx, r.x, r.y, r.width, r.height, 10)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(247,242,220,.42)'
+    ctx.lineWidth = 2
+    rounded(ctx, r.x + 7, r.y + 7, r.width - 14, r.height - 14, 7)
+    ctx.stroke()
+    if (r.width > r.height) {
+      ctx.strokeStyle = 'rgba(242,236,210,.55)'
+      ctx.lineWidth = 3
+      ctx.setLineDash([24, 25])
+      ctx.beginPath()
+      ctx.moveTo(r.x + 20, r.y + r.height / 2)
+      ctx.lineTo(r.x + r.width - 20, r.y + r.height / 2)
+      ctx.stroke()
+      ctx.setLineDash([])
+      // Zebra crossings at the edges of the intersections.
+      for (const side of [r.x + 24, r.x + r.width - 78]) {
+        for (let stripe = 0; stripe < 5; stripe++) {
+          ctx.fillStyle = 'rgba(246,244,226,.78)'
+          ctx.fillRect(side + stripe * 10, r.y + 13, 6, r.height - 26)
+        }
+      }
+    } else {
+      ctx.strokeStyle = 'rgba(242,236,210,.55)'
+      ctx.lineWidth = 3
+      ctx.setLineDash([24, 25])
+      ctx.beginPath()
+      ctx.moveTo(r.x + r.width / 2, r.y + 18)
+      ctx.lineTo(r.x + r.width / 2, r.y + r.height - 18)
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+  }
+
+  // Residential plots: lawns, paths, fences and cleanly separated houses.
+  for (const house of BUILDINGS) {
+    const { x, y, width: w, height: h } = house
+    ctx.fillStyle = 'rgba(31,48,34,.18)'
+    rounded(ctx, x - 17, y - 14, w + 34, h + 32, 10)
+    ctx.fill()
+    ctx.fillStyle = '#91a873'
+    rounded(ctx, x - 13, y - 10, w + 26, h + 22, 8)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(235,233,205,.6)'
+    ctx.lineWidth = 2
+    ctx.setLineDash([6, 5])
+    rounded(ctx, x - 10, y - 7, w + 20, h + 16, 7)
+    ctx.stroke()
+    ctx.setLineDash([])
+    // Small paved entrance path.
+    ctx.fillStyle = '#c2bca8'
+    if (house.doorSide === 'south') ctx.fillRect(x + w / 2 - 10, y + h, 20, 20)
+    else ctx.fillRect(x + w, y + h / 2 - 10, 20, 20)
+
+    // House shadow and walls.
+    ctx.fillStyle = 'rgba(30,39,32,.25)'
+    rounded(ctx, x + 9, y + 12, w, h, 7)
+    ctx.fill()
+    ctx.fillStyle = house.wall
+    rounded(ctx, x, y, w, h, 6)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(69,69,59,.42)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+
+    // Roof with a restrained isometric ridge and subtle panel highlights.
+    ctx.fillStyle = house.roof
+    ctx.beginPath()
+    ctx.moveTo(x - 5, y + 12)
+    ctx.lineTo(x + w * .5, y - 17)
+    ctx.lineTo(x + w + 5, y + 12)
+    ctx.lineTo(x + w + 5, y + h - 5)
+    ctx.lineTo(x + w * .5, y + h * .62)
+    ctx.lineTo(x - 5, y + h - 5)
+    ctx.closePath()
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255,255,255,.26)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(x + w * .5, y - 13)
+    ctx.lineTo(x + w * .5, y + h * .62)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(42,42,39,.2)'
+    ctx.lineWidth = 1
+    for (let line = 1; line < 4; line++) {
+      ctx.beginPath()
+      ctx.moveTo(x + 8, y + line * 22)
+      ctx.lineTo(x + w - 8, y + line * 22)
+      ctx.stroke()
+    }
+    // Door and window hints.
+    ctx.fillStyle = '#6b5745'
+    if (house.doorSide === 'south') ctx.fillRect(x + w / 2 - 9, y + h - 24, 18, 24)
+    else ctx.fillRect(x + w - 18, y + h / 2 - 12, 18, 24)
+    ctx.fillStyle = '#9ec5c5'
+    ctx.fillRect(x + 14, y + 28, 19, 15)
+    ctx.fillRect(x + w - 34, y + 28, 19, 15)
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'
+    ctx.lineWidth = 1.5
+    ctx.strokeRect(x + 14, y + 28, 19, 15)
+    ctx.strokeRect(x + w - 34, y + 28, 19, 15)
+  }
+
+  // The central park is deliberately larger than the old isolated garden.
+  ctx.fillStyle = '#55754e'
+  rounded(ctx, PARK.x - PARK.width / 2, PARK.y - PARK.height / 2, PARK.width, PARK.height, 74)
   ctx.fill()
-  ctx.fillStyle = '#d7d2bf'
+  ctx.fillStyle = '#92aa70'
+  rounded(ctx, PARK.x - PARK.width / 2 + 16, PARK.y - PARK.height / 2 + 16, PARK.width - 32, PARK.height - 32, 62)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(239,234,205,.78)'
+  ctx.lineWidth = 5
+  rounded(ctx, PARK.x - PARK.width / 2 + 22, PARK.y - PARK.height / 2 + 22, PARK.width - 44, PARK.height - 44, 58)
+  ctx.stroke()
+
+  // Main park promenade and a generous paved plaza.
+  ctx.fillStyle = '#c5c0ad'
+  ctx.beginPath()
+  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx + 38, PLAZA.ry + 28, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#e0dac8'
   ctx.beginPath()
   ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx, PLAZA.ry, 0, 0, Math.PI * 2)
   ctx.fill()
-  ctx.strokeStyle = '#b8b49f'
+  ctx.strokeStyle = '#b7b29f'
   ctx.lineWidth = 7
   ctx.beginPath()
-  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx - 43, PLAZA.ry - 38, 0, 0, Math.PI * 2)
+  ctx.ellipse(PLAZA.x, PLAZA.y, PLAZA.rx - 42, PLAZA.ry - 34, 0, 0, Math.PI * 2)
   ctx.stroke()
-
-  // Four soft paths converge on the fountain.
-  ctx.strokeStyle = '#c2bca8'
-  ctx.lineWidth = 24
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(PLAZA.x - 360, PLAZA.y)
-  ctx.lineTo(PLAZA.x + 360, PLAZA.y)
-  ctx.moveTo(PLAZA.x, PLAZA.y - 285)
-  ctx.lineTo(PLAZA.x, PLAZA.y + 285)
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(245,241,222,.42)'
+  ctx.strokeStyle = 'rgba(255,255,255,.42)'
   ctx.lineWidth = 2
-  for (let i = -5; i <= 5; i++) {
+  for (let i = 0; i < 12; i++) {
     ctx.beginPath()
-    ctx.arc(PLAZA.x, PLAZA.y, 260 + i * 13, -.18, Math.PI * 1.18)
+    ctx.moveTo(PLAZA.x - 240 + i * 44, PLAZA.y - 170)
+    ctx.lineTo(PLAZA.x - 240 + i * 44, PLAZA.y + 170)
     ctx.stroke()
   }
 
-  // Waterfall terrace, cascade and natural pool at the north of the plaza.
-  ctx.fillStyle = 'rgba(38,67,67,.18)'
+  // A stepped waterfall, reflective pond and a clear stone viewing deck.
+  ctx.fillStyle = '#aaa995'
+  rounded(ctx, WATERFALL.x - 208, WATERFALL.y - 88, 416, 188, 28)
+  ctx.fill()
+  ctx.fillStyle = '#5e8d91'
   ctx.beginPath()
-  ctx.ellipse(WATERFALL.x + 5, WATERFALL.y + 108, 255, 108, 0, 0, Math.PI * 2)
+  ctx.ellipse(WATERFALL.x, WATERFALL.y + 125, 245, 94, 0, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = '#c4c2ad'
-  rounded(ctx, WATERFALL.x - 205, WATERFALL.y - 85, 410, 180, 34)
+  ctx.fillStyle = '#8fc5c0'
+  rounded(ctx, WATERFALL.x - 176, WATERFALL.y - 62, 352, 122, 18)
   ctx.fill()
-  ctx.fillStyle = '#788d78'
-  rounded(ctx, WATERFALL.x - 184, WATERFALL.y - 67, 368, 145, 26)
-  ctx.fill()
-  ctx.fillStyle = '#4d8790'
-  ctx.beginPath()
-  ctx.ellipse(WATERFALL.x, WATERFALL.y + 105, 238, 92, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#79b7b6'
-  rounded(ctx, WATERFALL.x - 165, WATERFALL.y - 54, 330, 106, 12)
-  ctx.fill()
-  ctx.fillStyle = 'rgba(227,250,239,.55)'
+  ctx.fillStyle = '#d8e8df'
   for (let i = 0; i < 12; i++) {
-    ctx.fillRect(WATERFALL.x - 151 + i * 27, WATERFALL.y - 49, 3, 96)
+    ctx.fillRect(WATERFALL.x - 158 + i * 28, WATERFALL.y - 55, 3, 108)
   }
-  ctx.strokeStyle = 'rgba(228,248,233,.7)'
+  ctx.strokeStyle = 'rgba(255,255,255,.68)'
   ctx.lineWidth = 4
   ctx.beginPath()
-  ctx.moveTo(WATERFALL.x - 184, WATERFALL.y + 49)
-  ctx.quadraticCurveTo(WATERFALL.x, WATERFALL.y + 76, WATERFALL.x + 184, WATERFALL.y + 49)
+  ctx.moveTo(WATERFALL.x - 178, WATERFALL.y + 56)
+  ctx.quadraticCurveTo(WATERFALL.x, WATERFALL.y + 87, WATERFALL.x + 178, WATERFALL.y + 56)
   ctx.stroke()
 
-  // Fountain basin and its stone lip.
+  // A restrained fountain with a broad stone lip.
   ctx.fillStyle = '#aaa995'
   ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r + 20, 0, Math.PI * 2)
+  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r + 24, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = '#4e8e99'
+  ctx.fillStyle = '#6fa9ae'
   ctx.beginPath()
   ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r, 0, Math.PI * 2)
   ctx.fill()
-  ctx.strokeStyle = 'rgba(231,246,231,.76)'
+  ctx.strokeStyle = 'rgba(246,250,236,.8)'
   ctx.lineWidth = 4
   ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r - 8, 0, Math.PI * 2)
+  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, FOUNTAIN.r - 9, 0, Math.PI * 2)
   ctx.stroke()
-  ctx.fillStyle = '#e5ddc4'
+  ctx.fillStyle = '#d9d3bf'
   ctx.beginPath()
-  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, 15, 0, Math.PI * 2)
+  ctx.arc(FOUNTAIN.x, FOUNTAIN.y, 13, 0, Math.PI * 2)
   ctx.fill()
 
-  // Flower beds, ornamental stones and orderly seating facing the fountain.
   for (const bed of FLOWER_BEDS) {
-    ctx.fillStyle = '#5d7950'
+    ctx.fillStyle = '#6e895b'
     ctx.beginPath()
-    ctx.ellipse(bed.x, bed.y, bed.r + 7, bed.r, 0, 0, Math.PI * 2)
+    ctx.ellipse(bed.x, bed.y, bed.r + 8, bed.r + 3, 0, 0, Math.PI * 2)
     ctx.fill()
-    const colors = ['#e8c9bd', '#f0dfaa', '#e6e9d1', '#d9b6d0']
+    const petals = ['#f4d7c9', '#f4e6ae', '#e6e8d8', '#d9c4e5']
     for (let i = 0; i < 7; i++) {
       const angle = i * Math.PI * 2 / 7
-      ctx.fillStyle = colors[(i + Math.round(bed.x)) % colors.length]
+      ctx.fillStyle = petals[(i + Math.round(bed.x)) % petals.length]
       ctx.beginPath()
-      ctx.arc(bed.x + Math.cos(angle) * 11, bed.y + Math.sin(angle) * 9, 3.3, 0, Math.PI * 2)
+      ctx.arc(bed.x + Math.cos(angle) * 10, bed.y + Math.sin(angle) * 8, 3, 0, Math.PI * 2)
       ctx.fill()
     }
-    ctx.fillStyle = '#d4b66f'
+    ctx.fillStyle = '#e0bd6e'
     ctx.beginPath()
-    ctx.arc(bed.x, bed.y, 3, 0, Math.PI * 2)
+    ctx.arc(bed.x, bed.y, 2.8, 0, Math.PI * 2)
     ctx.fill()
   }
 
@@ -180,46 +271,64 @@ function buildMap() {
     ctx.save()
     ctx.translate(bench.x, bench.y)
     ctx.rotate(bench.a)
-    ctx.fillStyle = 'rgba(35,48,36,.2)'
-    rounded(ctx, -35, -7, 70, 22, 5)
+    ctx.fillStyle = 'rgba(30,42,34,.22)'
+    rounded(ctx, -36, -6, 72, 22, 5)
     ctx.fill()
-    ctx.fillStyle = '#704d35'
-    rounded(ctx, -34, -13, 68, 23, 5)
+    ctx.fillStyle = '#80583b'
+    rounded(ctx, -34, -13, 68, 20, 4)
     ctx.fill()
-    ctx.fillStyle = '#bd9160'
-    ctx.fillRect(-29, -9, 58, 8)
-    ctx.fillStyle = '#8b6240'
+    ctx.fillStyle = '#c39a68'
+    ctx.fillRect(-29, -9, 58, 7)
+    ctx.fillStyle = '#765137'
     ctx.fillRect(-29, 4, 58, 4)
     ctx.restore()
   }
 
   for (const rock of ROCKS) {
-    ctx.fillStyle = '#8e9887'
+    ctx.fillStyle = '#89958a'
     ctx.beginPath()
-    ctx.ellipse(rock.x, rock.y, rock.r, rock.r * .7, -.28, 0, Math.PI * 2)
+    ctx.ellipse(rock.x, rock.y, rock.r, rock.r * .7, -.25, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = 'rgba(239,241,218,.3)'
+    ctx.fillStyle = 'rgba(255,255,255,.22)'
     ctx.beginPath()
-    ctx.ellipse(rock.x - 4, rock.y - 4, rock.r * .42, rock.r * .22, -.28, 0, Math.PI * 2)
+    ctx.ellipse(rock.x - 4, rock.y - 4, rock.r * .42, rock.r * .22, -.25, 0, Math.PI * 2)
     ctx.fill()
   }
 
-  for (const tree of ALL_TREES) drawTree(ctx, tree)
-
-  // Pebble clusters add scale and polish without obstructing paths.
-  for (let i = 0; i < 96; i++) {
-    const x = 190 + (i * 211) % 2200
-    const y = 190 + (i * 137) % 1500
-    if (Math.abs(x - PLAZA.x) < 530 && Math.abs(y - PLAZA.y) < 410) continue
-    ctx.fillStyle = 'rgba(231,223,190,.38)'
+  // Tree crowns and ornamental green pockets.
+  for (const tree of TREES) {
+    ctx.fillStyle = 'rgba(30,47,32,.2)'
     ctx.beginPath()
-    ctx.ellipse(x, y, 4 + i % 4, 2.5, (i % 8) * .25, 0, Math.PI * 2)
+    ctx.ellipse(tree.x + 7, tree.y + 12, tree.r * 1.08, tree.r * .76, 0, 0, Math.PI * 2)
     ctx.fill()
+    ctx.fillStyle = '#70553d'
+    ctx.fillRect(tree.x - 4, tree.y + 2, 8, 15)
+    ctx.fillStyle = '#315d40'
+    ctx.beginPath()
+    ctx.arc(tree.x, tree.y, tree.r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#4b7950'
+    ctx.beginPath()
+    ctx.arc(tree.x - tree.r * .24, tree.y - tree.r * .25, tree.r * .64, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(213,230,166,.24)'
+    ctx.beginPath()
+    ctx.arc(tree.x - tree.r * .34, tree.y - tree.r * .38, tree.r * .22, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  // Crosswalk bars and curb cuts are drawn last for crisp intersections.
+  for (const r of ROADS.filter(item => item.major && item.width > item.height)) {
+    for (const crossX of [r.x + 8, r.x + r.width - 62]) {
+      for (let stripe = 0; stripe < 5; stripe++) {
+        ctx.fillStyle = 'rgba(250,248,231,.72)'
+        ctx.fillRect(crossX + stripe * 10, r.y + 16, 6, r.height - 32)
+      }
+    }
   }
 
   return canvas
 }
-
 export default function GameCanvas({
   joined,
   player,
