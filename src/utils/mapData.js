@@ -1,11 +1,11 @@
-const SCALE = 4000 / 520
+const SCALE = 3600 / 520
 const p = (x, y) => ({ x: x * SCALE, y: y * SCALE })
 const rect = (x, y, width, height, extra = {}) => ({
   x: x * SCALE, y: y * SCALE, width: width * SCALE, height: height * SCALE, ...extra
 })
 
-export const WORLD = Object.freeze({ width: 4000, height: 6154 })
-export const COAST = Object.freeze({ left: 145, top: 145, right: 3855, bottom: 6009 })
+export const WORLD = Object.freeze({ width: 3600, height: 5538 })
+export const COAST = Object.freeze({ left: 19 * SCALE, top: 19 * SCALE, right: 501 * SCALE, bottom: 781 * SCALE })
 
 export const PARK = Object.freeze({
   x: 190 * SCALE, y: 666 * SCALE, width: 250 * SCALE, height: 198 * SCALE
@@ -111,8 +111,8 @@ export function isWalkable(x, y, radius = 16) {
       y < house.y + house.height - 7 * SCALE - radius
     if (insideRoom) continue
     const doorX = house.x + house.width / 2
-    const atDoor = Math.abs(x - doorX) < 5 * SCALE &&
-      y > house.y + house.height - 8 * SCALE - radius &&
+    const atDoor = Math.abs(x - doorX) < 5 * SCALE + radius &&
+      y > house.y + house.height - 5 * SCALE - radius &&
       y < house.y + house.height + radius
     if (!atDoor) return false
   }
