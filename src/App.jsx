@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ArrowUpRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
-  CircleHelp, Compass, Ghost, Leaf, LockKeyhole, LogOut, Maximize2, Map as MapIcon,
-  MessageCircle, Minimize2, Send, Settings2, ShieldCheck, ShieldOff, Smile,
-  Snowflake, Sparkles, Users, X, Zap
+  ArrowUpRight, Camera, Check, CircleHelp, Compass, Ghost, Leaf, LockKeyhole, LogOut,
+  Maximize2, MessageCircle, Minimize2, Send, Settings2, ShieldCheck, ShieldOff,
+  Smile, Snowflake, Sparkles, Users, X
 } from 'lucide-react'
 import GameCanvas from './components/GameCanvas'
 import { connectRoom, detectRegion, regionFlag } from './utils/network'
@@ -44,25 +43,6 @@ function VirtualJoystick({ onChange }) {
   </div>
 }
 
-function DirectionPad({ onMove }) {
-  const directions = [
-    { key: 'up', x: 1, y: 0, Icon: ChevronUp, cls: 'dpad-up' },
-    { key: 'left', x: 0, y: 1, Icon: ChevronLeft, cls: 'dpad-left' },
-    { key: 'right', x: 0, y: 2, Icon: ChevronRight, cls: 'dpad-right' },
-    { key: 'down', x: 1, y: 1, Icon: ChevronDown, cls: 'dpad-down' }
-  ]
-  return <div className="dpad" aria-label="Manual directional buttons">
-    {directions.map(({ key, Icon, cls }) => <button key={key} className={'dpad-key ' + cls}
-      aria-label={'Move ' + key}
-      onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onMove(key, true) }}
-      onPointerUp={() => onMove(key, false)}
-      onPointerCancel={() => onMove(key, false)}
-      onLostPointerCapture={() => onMove(key, false)}>
-      <Icon size={18} strokeWidth={2.5}/>
-    </button>)}
-  </div>
-}
-
 export default function App() {
   const compactTouch = typeof window !== 'undefined' &&
     (window.innerWidth < 768 || Boolean(window.matchMedia?.('(pointer: coarse)').matches))
@@ -84,11 +64,9 @@ export default function App() {
   const [selfScale, setSelfScale] = useState('1')
   const [targetScale, setTargetScale] = useState('1')
   const [chatPanel, setChatPanel] = useState(!compactTouch)
-  const [mapVisible, setMapVisible] = useState(!compactTouch)
   const [emotePanel, setEmotePanel] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [moveVector, setMoveVector] = useState({ x: 0, y: 0 })
-  const [sprinting, setSprinting] = useState(false)
   const [avatarError, setAvatarError] = useState('')
   const network = useRef(null)
   const originalName = useRef(savedName)
@@ -99,7 +77,6 @@ export default function App() {
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
   const isChatOpenRef = useRef(false)
-  const dpadKeys = useRef(new Set())
 
   const addChat = useCallback((message) => setMessages(old => [...old.slice(-49), message]), [])
   const sendPosition = useCallback((x, y, moving, fling) => {
@@ -165,8 +142,6 @@ export default function App() {
     setAdminPanel(false)
     setAdminTarget(null)
     setMoveVector({ x: 0, y: 0 })
-    setSprinting(false)
-    dpadKeys.current.clear()
   }
 
   const sendChat = (event) => {
@@ -253,16 +228,6 @@ export default function App() {
     }
   }
 
-  const setPadDirection = (direction, active) => {
-    if (active) dpadKeys.current.add(direction)
-    else dpadKeys.current.delete(direction)
-    const x = (dpadKeys.current.has('right') ? 1 : 0) - (dpadKeys.current.has('left') ? 1 : 0)
-    const y = (dpadKeys.current.has('down') ? 1 : 0) - (dpadKeys.current.has('up') ? 1 : 0)
-    setMoveVector(previous => {
-      const analog = previous.analog || { x: 0, y: 0 }
-      return { ...analog, x: Math.max(-1, Math.min(1, x + analog.x)), y: Math.max(-1, Math.min(1, y + analog.y)) }
-    })
-  }
   const onAnalogMove = (value) => setMoveVector(previous => {
     const x = (dpadKeys.current.has('right') ? 1 : 0) - (dpadKeys.current.has('left') ? 1 : 0)
     const y = (dpadKeys.current.has('down') ? 1 : 0) - (dpadKeys.current.has('up') ? 1 : 0)
@@ -311,7 +276,7 @@ export default function App() {
       joined={joined} player={localPlayer} players={players} localChat={localChat}
       isChatOpenRef={isChatOpenRef} onMove={sendPosition} onSelectPlayer={setAdminTarget}
       onEmote={(emoji) => network.current?.sendEmote(emoji)}
-      moveVector={moveVector} sprinting={sprinting} minimapVisible={mapVisible}
+      moveVector={moveVector} sprinting={sprinting} minimapVisible={false}
     />
     <div className="world-vignette" />
 
@@ -339,19 +304,22 @@ export default function App() {
         <div className="lobby-foot"><span className="live-dot"/> Peer-to-peer · No account · No database</div>
       </div>
     </section> : <>
-      <header className="game-topbar">
-        <div className="brand-lockup">
-          <div className="brand-mark small"><Compass size={17}/></div>
-          <div><p className="brand-name">BrowserHangout</p><p className="brand-subtitle">CITY DISTRICT / GLOBAL ROOM</p></div>
-        </div>
-        <div className="connection-pill"><span className={'status-light ' + (status === 'connected' ? 'online' : status === 'connecting' ? 'pending' : '')}/>{statusLabel}</div>
-      </header>
+      <div className="hud-left" aria-label="Player controls">
+        <button className="hud-circle" onClick={leave} aria-label="Leave room" title="Leave"><LogOut size={18}/></button>
+        <button className={'hud-circle ' + (safeMode ? 'is-active' : '')} onClick={toggleSafeMode} aria-label="Toggle privacy" title="Privacy">
+          {safeMode ? <ShieldOff size={18}/> : <ShieldCheck size={18}/>}
+        </button>
+        <button className="hud-circle hud-avatar" onClick={() => avatarInputRef.current?.click()} aria-label="Change avatar" title="Avatar">
+          {avatar ? <img src={avatar} alt=""/> : <Camera size={17}/>}
+        </button>
+      </div>
 
-      <nav className="top-tools" aria-label="Game panels">
-        <button className={'tool-button ' + (chatPanel ? 'selected' : '')} onClick={() => setChatPanel(value => !value)} aria-label="Toggle chat"><MessageCircle size={17}/><span>Chat</span></button>
-        <button className={'tool-button ' + (mapVisible ? 'selected' : '')} onClick={() => setMapVisible(value => !value)} aria-label="Toggle map"><MapIcon size={17}/><span>Map</span></button>
-        <button className={'tool-button ' + (emotePanel ? 'selected' : '')} onClick={() => setEmotePanel(value => !value)} aria-label="Toggle emotes"><Smile size={17}/><span>Emotes</span></button>
-        <button className="tool-button compact" onClick={toggleFullscreen} aria-label="Toggle fullscreen">{fullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}</button>
+      <nav className="hud-right" aria-label="Game controls">
+        <button className={'hud-pill-button ' + (chatPanel ? 'is-active' : '')} onClick={() => setChatPanel(value => !value)} aria-label="Toggle chat" title="Chat"><MessageCircle size={18}/></button>
+        <button className={'hud-pill-button ' + (emotePanel ? 'is-active' : '')} onClick={() => setEmotePanel(value => !value)} aria-label="Toggle emotes" title="Emotes"><Smile size={18}/></button>
+        <button className="hud-pill-button" onClick={toggleFullscreen} aria-label="Toggle fullscreen" title="Fullscreen">
+          {fullscreen ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}
+        </button>
       </nav>
 
       {emotePanel && <div className="emote-dock">{EMOTES.map(emoji =>
@@ -359,12 +327,12 @@ export default function App() {
 
       <aside className={'chat-window ' + (chatPanel ? 'is-open' : '')}>
         <div className="panel-heading">
-          <div><p className="panel-eyebrow">LIVE CONVERSATION</p><h2>Global chat</h2></div>
-          <div className="online-count"><span className="status-light online"/>{online} online</div>
+          <div><p className="panel-eyebrow">ROOM CHAT</p><h2>Chat</h2></div>
+          <div className="online-count"><span className="status-light online"/>{online}</div>
           <button className="panel-close" onClick={() => setChatPanel(false)} aria-label="Close chat"><X size={16}/></button>
         </div>
         <div className="chat-scroll">
-          {messages.length === 0 && <div className="chat-empty"><MessageCircle size={22}/><p>It's quiet in here.</p><span>Start the first conversation.</span></div>}
+          {messages.length === 0 && <div className="chat-empty"><MessageCircle size={22}/><p>No messages yet</p><span>Say something to the room.</span></div>}
           {messages.map(message => <div key={message.id} className={'chat-message ' + (message.ghostMode ? 'ghost' : message.isAdmin ? 'admin' : '')}>
             <div className="chat-meta">{message.ghostMode ? '?' : message.name}{!message.ghostMode && message.region ? ' ' + regionFlag(message.region) : ''}</div>
             <p>{message.text}</p>
@@ -373,46 +341,21 @@ export default function App() {
         </div>
         <form className="chat-composer" onSubmit={sendChat}>
           <input ref={chatInputRef} value={chatInput} onChange={event => setChatInput(event.target.value)}
-            maxLength={180} placeholder="Write a message…" aria-label="Chat message"/>
+            maxLength={180} placeholder="Message..." aria-label="Chat message"/>
           <button disabled={!chatInput.trim()} aria-label="Send message"><Send size={16}/></button>
         </form>
       </aside>
-
-      {online <= 1 && <div className="solo-note"><Users size={14}/> Open another tab or invite a friend to populate the city.</div>}
 
       <div className="player-card">
         <div className={'player-avatar ' + (ghostMode ? 'ghost-avatar' : '')}>
           {ghostMode ? <Ghost size={19}/> : safeMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}
         </div>
-        <div className="player-copy"><p>{ghostMode ? '?' : localPlayer.name}</p><span>{ghostMode ? 'UNKNOWN ENTITY' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region) + '  ' + (localPlayer.region || 'GLOBAL')}</span></div>
-        <span className="player-state-dot"/>
-      </div>
-
-      <div className="desktop-actionbar">
-        <div className="control-hint"><kbd>W A S D</kbd><span>Move</span><kbd>/</kbd><span>Chat</span><kbd>1–5</kbd><span>Emote</span></div>
-        <button className="soft-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarBusy}><Camera size={15}/>{avatarBusy ? 'Processing' : 'Avatar'}</button>
-        <button className={'soft-button ' + (safeMode ? 'active' : '')} onClick={toggleSafeMode}>{safeMode ? <ShieldOff size={15}/> : <ShieldCheck size={15}/>}Privacy</button>
-        {localPlayer.isAdmin && <button className="admin-launch" onClick={() => setAdminPanel(true)}><Settings2 size={16}/> Admin tools</button>}
-        <button className="leave-button" onClick={leave}><LogOut size={15}/> Leave</button>
+        <div className="player-copy"><p>{ghostMode ? '?' : localPlayer.name}</p><span>{localPlayer.ping == null ? 'PING --' : 'PING ' + Math.round(localPlayer.ping) + ' MS'}</span></div>
+        {localPlayer.isAdmin && <button className="profile-admin" onClick={() => setAdminPanel(true)} aria-label="Admin panel" title="Admin panel"><Settings2 size={17}/></button>}
       </div>
 
       <div className="mobile-controls">
         <VirtualJoystick onChange={onAnalogMove}/>
-        <DirectionPad onMove={setPadDirection}/>
-        <div className="mobile-action-stack">
-          <button className={'mobile-action sprint ' + (sprinting ? 'active' : '')}
-            onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); setSprinting(true) }}
-            onPointerUp={() => setSprinting(false)} onPointerCancel={() => setSprinting(false)}
-            onLostPointerCapture={() => setSprinting(false)}><Zap size={19}/><span>RUN</span></button>
-          <button className="mobile-action" onClick={openChat}><MessageCircle size={19}/><span>CHAT</span></button>
-          <button className="mobile-action" onClick={() => setEmotePanel(value => !value)}><Smile size={19}/><span>EMOTE</span></button>
-        </div>
-        <div className="mobile-utility-row">
-          <button onClick={() => avatarInputRef.current?.click()} aria-label="Change avatar"><Camera size={17}/></button>
-          <button onClick={toggleSafeMode} aria-label="Toggle privacy">{safeMode ? <ShieldOff size={17}/> : <ShieldCheck size={17}/>}</button>
-          {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} aria-label="Admin tools"><Settings2 size={17}/></button>}
-          <button onClick={leave} aria-label="Leave map"><LogOut size={17}/></button>
-        </div>
       </div>
 
       {adminPanel && localPlayer.isAdmin && <div className="modal-backdrop" onPointerDown={event => event.target === event.currentTarget && setAdminPanel(false)}>
