@@ -81,6 +81,7 @@ export function connectRoom({
     fling: null,
     chatText: '',
     chatExpiresAt: 0,
+    chatBubbles: [],
     teleportAt: 0
   }
 
@@ -128,6 +129,7 @@ export function connectRoom({
         fling: null,
         chatText: '',
         chatExpiresAt: 0,
+        chatBubbles: [],
         lastSeen: Date.now()
       })
     }
@@ -201,8 +203,9 @@ export function connectRoom({
     peer.isAdmin = Boolean(data.isAdmin)
     peer.ghostMode = hidden
     peer.safeMode = privateProfile
-    const expiresAt = Date.now() + 5000
-    peer.chatBubbles = [...(peer.chatBubbles || []).filter(item => item.expiresAt > Date.now()), { id: message.id, text: message.text, at: Date.now(), expiresAt }].slice(-3)
+    const bubbleAt = message.at
+    const expiresAt = bubbleAt + 5000
+    peer.chatBubbles = [...(peer.chatBubbles || []).filter(item => item.expiresAt > Date.now()), { id: message.id, text: message.text, at: bubbleAt, expiresAt }].slice(-3)
     peer.chatText = message.text
     peer.chatExpiresAt = expiresAt
     peer.lastSeen = Date.now()
@@ -387,14 +390,19 @@ export function connectRoom({
   const sendMessage = (text) => {
     const clean = String(text || '').trim().slice(0, MAX_CHAT)
     if (!clean) return
+    const at = Date.now()
+    const messageId = makeId()
+    const expiresAt = at + 5000
+    local.chatBubbles = [...(local.chatBubbles || []).filter(item => item.expiresAt > at), { id: messageId, text: clean, at, expiresAt }].slice(-3)
     local.chatText = clean
-    local.chatExpiresAt = Date.now() + 5000
+    local.chatExpiresAt = expiresAt
     stateAction.send(snapshot())
     chatAction.send({
+      id: messageId,
       name: local.ghostMode ? '?' : local.name,
       region: (local.ghostMode || local.safeMode) ? '' : local.region,
       text: clean,
-      at: Date.now(),
+      at,
       isAdmin: Boolean(local.isAdmin && !local.ghostMode && !local.safeMode),
       ghostMode: local.ghostMode,
       safeMode: local.safeMode
