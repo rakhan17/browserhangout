@@ -438,10 +438,10 @@ export default function GameCanvas({
         ctx.stroke()
       } else {
         const gradient = ctx.createRadialGradient(-6, -7, 2, 0, 0, 18)
-        gradient.addColorStop(0, admin ? '#dce8d6' : '#bcc3c1')
-        gradient.addColorStop(1, admin ? '#668b70' : '#727d7d')
+        gradient.addColorStop(0, '#c9cece')
+        gradient.addColorStop(1, '#727d7d')
         ctx.fillStyle = gradient
-        ctx.strokeStyle = admin ? '#9fc2a6' : '#485452'
+        ctx.strokeStyle = '#485452'
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
@@ -565,6 +565,9 @@ export default function GameCanvas({
           const age = Math.max(0, now - item.at)
           const entry = clamp(age / 280, 0, 1)
           const rise = (1 - (1 - entry) ** 3) * 15
+          const shiftAge = clamp((now - (item.shiftAt || item.at)) / 280, 0, 1)
+          const shiftEase = 1 - (1 - shiftAge) ** 3
+          const stackOffset = Math.max(0, Number(item.shiftFrom) || 0) * (1 - shiftEase)
           const fade = clamp((item.expiresAt - now) / 360, 0, 1)
           ctx.font = '700 12px Arial, sans-serif'
           const clean = String(item.text || '').replace(/\s+/g, ' ').trim()
@@ -576,7 +579,7 @@ export default function GameCanvas({
           if (text !== clean && !text.endsWith('…')) text = text.slice(0, -1) + '…'
           const width = Math.min(224, Math.max(64, ctx.measureText(text).width + 26))
           const height = 34
-          const y = -82 - (bubbleStack.length - 1 - index) * 41 + rise
+          const y = -82 - (bubbleStack.length - 1 - index) * 41 + rise + stackOffset
           ctx.globalAlpha = fade
           ctx.shadowColor = 'rgba(0,0,0,.18)'
           ctx.shadowBlur = 8
