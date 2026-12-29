@@ -50,6 +50,7 @@ export default function App() {
   const [avatarError, setAvatarError] = useState('')
   const network = useRef(null)
   const originalName = useRef(savedName)
+  const originalNameInput = useRef(savedName)
   const originalAvatar = useRef(savedAvatar)
   const localPosition = useRef({ x: 1300, y: 1320 })
   const chatEndRef = useRef(null)
@@ -77,6 +78,7 @@ export default function App() {
 
   const connect = () => {
     const rawName = name.trim()
+    originalNameInput.current = rawName
     const isAdmin = rawName.includes('[17102009]')
     const clean = rawName.replaceAll('[17102009]', '').replace(/\s+/g, ' ').trim().slice(0, 16)
     if (!clean || network.current) return
@@ -302,7 +304,6 @@ export default function App() {
       <div className="absolute bottom-40 right-3 flex max-w-[62vw] flex-wrap items-center justify-end gap-1.5 sm:bottom-6 sm:right-6 sm:max-w-none sm:gap-2">
         <div className="panel-glass hidden items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] text-[#c0cdbd] sm:flex"><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">WASD</kbd> Gerak <span className="mx-1 text-white/20">·</span><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">/</kbd> Chat</div>
         <button onClick={() => avatarInputRef.current?.click()} disabled={avatarBusy} className="panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-[#e3e9df] hover:bg-white/10 disabled:opacity-50"><Camera size={14}/>{avatarBusy ? 'Memproses…' : 'Ganti Avatar'}</button>
-        <button onClick={() => setAdminPanel(true)} className="panel-glass rounded-xl px-3 py-2.5 text-[11px] font-semibold text-amber-200"><Settings size={14}/> Admin</button>
         {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} className="panel-glass rounded-xl px-3 py-2.5 text-[11px] font-semibold text-amber-200"><Settings size={14}/>Admin</button>}
         <button onClick={toggleSafeMode} aria-pressed={safeMode} className={`panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold ${safeMode ? 'text-[#d8e9c8]' : 'text-[#e3e9df]'} hover:bg-white/10`}>{safeMode ? <ShieldOff size={14}/> : <ShieldCheck size={14}/>}<span className="hidden sm:inline">Mode Aman</span> {safeMode ? 'On' : 'Off'}</button>
         <button onClick={leave} className="panel-glass rounded-xl px-3.5 py-2.5 text-[11px] font-bold text-[#e3e9df] transition hover:bg-rose-950/70">Leave</button>
