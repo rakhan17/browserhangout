@@ -137,13 +137,18 @@ export function connectRoom({
   const upsert = (peerId, data) => {
     if (!peerId || peerId === localId || !data || typeof data !== 'object') return
     const peer = ensurePeer(peerId)
+    const retainedBubbles = Array.isArray(peer.chatBubbles) ? peer.chatBubbles : []
     for (const key of [
       'name', 'region', 'isAdmin', 'ghostMode', 'safeMode', 'scale', 'emote',
       'emoteUntil', 'jailed', 'jailedBy', 'grabbedBy', 'grabTarget', 'frozenUntil',
-      'fling', 'chatText', 'chatExpiresAt', 'teleportAt'
+      'fling', 'teleportAt'
     ]) {
       if (data[key] !== undefined) peer[key] = data[key]
     }
+    peer.chatBubbles = retainedBubbles.filter(item => item.expiresAt > Date.now()).slice(-3)
+    const newestBubble = peer.chatBubbles[peer.chatBubbles.length - 1]
+    peer.chatText = newestBubble?.text || ''
+    peer.chatExpiresAt = newestBubble?.expiresAt || 0
     if (Number.isFinite(data.x) && Number.isFinite(data.y)) {
       const incomingSeq = Number.isFinite(data.positionSeq) ? data.positionSeq : peer.positionSeq + 1
       // Drop delayed packets so a late join snapshot cannot rewind a moving player.
@@ -196,8 +201,10 @@ export function connectRoom({
     peer.isAdmin = Boolean(data.isAdmin)
     peer.ghostMode = hidden
     peer.safeMode = privateProfile
+    const expiresAt = Date.now() + 5000
+    peer.chatBubbles = [...(peer.chatBubbles || []).filter(item => item.expiresAt > Date.now()), { id: message.id, text: message.text, at: Date.now(), expiresAt }].slice(-3)
     peer.chatText = message.text
-    peer.chatExpiresAt = Date.now() + 6000
+    peer.chatExpiresAt = expiresAt
     peer.lastSeen = Date.now()
     onChat?.(message)
     emit()
@@ -381,7 +388,7 @@ export function connectRoom({
     const clean = String(text || '').trim().slice(0, MAX_CHAT)
     if (!clean) return
     local.chatText = clean
-    local.chatExpiresAt = Date.now() + 6000
+    local.chatExpiresAt = Date.now() + 5000
     stateAction.send(snapshot())
     chatAction.send({
       name: local.ghostMode ? '?' : local.name,
