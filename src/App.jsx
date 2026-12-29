@@ -426,7 +426,7 @@ export default function App() {
           <button className={'ghost-toggle ' + (ghostMode ? 'enabled' : '')} onClick={toggleGhostMode}>
             <div className="ghost-toggle-icon"><Ghost size={19}/></div><div><b>Reaper disguise</b><span>{ghostMode ? 'Active · identity concealed' : 'Wear the spectral cloak and scythe'}</span></div><span className="toggle-state">{ghostMode ? 'ON' : 'OFF'}</span>
           </button>
-          <div className="modal-footer"><span>Admin appearance is now cyan, not gold.</span><button onClick={() => setAdminPanel(false)}>Done</button></div>
+          <div className="modal-footer"><span>Sage identity accent · restrained and low-glare.</span><button onClick={() => setAdminPanel(false)}>Done</button></div>
         </section>
       </div>}
 
