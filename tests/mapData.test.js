@@ -13,8 +13,8 @@ test('the city spawn is on safe walkable ground', () => {
 })
 
 test('the city is larger than the previous garden map', () => {
-  assert.equal(WORLD.width, 4000)
-  assert.equal(WORLD.height, 6154)
+  assert.equal(WORLD.width, 3600)
+  assert.equal(WORLD.height, 5538)
   assert.ok(BUILDINGS.length >= 20)
   assert.ok(ROADS.length >= 8)
 })
