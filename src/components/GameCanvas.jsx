@@ -757,8 +757,14 @@ export default function GameCanvas({
         const radius = 14 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const stepX = dx * speed * dt
         const stepY = dy * speed * dt
-        if (isWalkable(position.x + stepX, position.y, radius)) position.x += stepX
-        if (isWalkable(position.x, position.y + stepY, radius)) position.y += stepY
+        // Sub-stepping prevents tunnelling through small obstacles on slow frames.
+        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(stepX), Math.abs(stepY)) / 6))
+        for (let i = 0; i < steps; i++) {
+          const nextX = position.x + stepX / steps
+          const nextY = position.y + stepY / steps
+          if (isWalkable(nextX, position.y, radius)) position.x = nextX
+          if (isWalkable(position.x, nextY, radius)) position.y = nextY
+        }
       }
 
       // Fling runs on the target's own simulation and streams its resulting position.
@@ -767,12 +773,17 @@ export default function GameCanvas({
         fling.age += dt
         fling.vy += 1380 * dt
         const radius = 14 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
-        const nextX = position.x + fling.vx * dt
-        const nextY = position.y + fling.vy * dt
-        if (isWalkable(nextX, position.y, radius)) position.x = nextX
-        else fling.vx *= -.52
-        if (isWalkable(position.x, nextY, radius)) position.y = nextY
-        else fling.vy *= -.38
+        const flingStepX = fling.vx * dt
+        const flingStepY = fling.vy * dt
+        const flingSteps = Math.max(1, Math.ceil(Math.max(Math.abs(flingStepX), Math.abs(flingStepY)) / 6))
+        for (let i = 0; i < flingSteps; i++) {
+          const nextX = position.x + flingStepX / flingSteps
+          const nextY = position.y + flingStepY / flingSteps
+          if (isWalkable(nextX, position.y, radius)) position.x = nextX
+          else fling.vx *= -.52
+          if (isWalkable(position.x, nextY, radius)) position.y = nextY
+          else fling.vy *= -.38
+        }
         fling.vx *= Math.pow(.988, dt * 60)
         fling.vy *= Math.pow(.988, dt * 60)
         if (Math.random() < .65) {
@@ -924,11 +935,11 @@ export default function GameCanvas({
       const x = event.clientX - rect.left + camRef.current.x
       const y = event.clientY - rect.top + camRef.current.y
       let selected = null
-      let closest = 46
+      let closest = Infinity
       for (const peer of remoteRef.current.values()) {
         const distance = Math.hypot(peer.x - x, peer.y - y)
-        const radius = Math.max(42, 18 * clamp(Number(peer.scale) || 1, .5, 2))
-        if (distance < Math.max(closest, radius)) {
+        const radius = Math.max(30, 18 * clamp(Number(peer.scale) || 1, .5, 2))
+        if (distance < radius && distance < closest) {
           closest = distance
           selected = peer
         }
