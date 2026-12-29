@@ -405,10 +405,8 @@ export default function App() {
           <button className="mobile-action" onClick={() => setEmotePanel(value => !value)}><Smile size={19}/><span>EMOTE</span></button>
         </div>
         <div className="mobile-utility-row">
-          <button onClick={() => setMapVisible(value => !value)} aria-label="Toggle minimap"><MapIcon size={17}/></button>
           <button onClick={toggleSafeMode} aria-label="Toggle privacy">{safeMode ? <ShieldOff size={17}/> : <ShieldCheck size={17}/>}</button>
-          <button onClick={toggleFullscreen} aria-label="Toggle fullscreen">{fullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}</button>
-          {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} aria-label="Admin tools"><Settings2 size={17}/></button>}
+          {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} aria-label="Admin tools"><Settings2 size={17}/>}</button>}
         </div>
       </div>
 
