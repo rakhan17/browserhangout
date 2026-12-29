@@ -300,11 +300,26 @@ export function connectRoom({
     emit()
   })
 
-  room.onPeerJoin(({ peerId }) => {
+  const pendingPeerSync = new Set()
+  const syncPeer = (peerId) => {
     if (closed) return
     stateAction.send(snapshot(), { target: peerId })
     if (local.avatar && !local.safeMode && !local.ghostMode) {
       avatarAction.send({ avatar: local.avatar }, { target: peerId })
+    }
+  }
+
+  room.onPeerJoin(({ peerId }) => {
+    if (closed) return
+    // Trystero can announce a peer before its data channel is fully ready.
+    // Send a current-position snapshot immediately and retry after the channel settles.
+    syncPeer(peerId)
+    for (const delay of [180, 720]) {
+      const timer = setTimeout(() => {
+        pendingPeerSync.delete(timer)
+        syncPeer(peerId)
+      }, delay)
+      pendingPeerSync.add(timer)
     }
     onStatus?.('connected')
   }, { replay: true })
@@ -443,6 +458,8 @@ export function connectRoom({
       closed = true
       clearInterval(heartbeat)
       clearInterval(prune)
+      for (const timer of pendingPeerSync) clearTimeout(timer)
+      pendingPeerSync.clear()
       room.leave()
     }
   }
