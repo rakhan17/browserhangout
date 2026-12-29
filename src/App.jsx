@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Camera, Leaf, MessageCircle, Send, ShieldCheck, ShieldOff, Users, X, Maximize2, Minimize2, Map as MapIcon, Smile, Settings, Ghost } from 'lucide-react'
+import {
+  ArrowUpRight, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+  CircleHelp, Compass, Ghost, Leaf, LockKeyhole, LogOut, Maximize2, Map as MapIcon,
+  MessageCircle, Minimize2, Send, Settings2, ShieldCheck, ShieldOff, Smile,
+  Snowflake, Sparkles, Users, X, Zap
+} from 'lucide-react'
 import GameCanvas from './components/GameCanvas'
 import { connectRoom, detectRegion, regionFlag } from './utils/network'
 import { compressAvatar } from './utils/avatar'
@@ -8,6 +13,7 @@ const readStorage = (key) => { try { return localStorage.getItem(key) || '' } ca
 const savedName = readStorage('browserhangout-name')
 const savedAvatar = readStorage('browserhangout-avatar')
 const EMOTES = ['👋', '❤️', '😂', '🔥', '😭']
+
 function VirtualJoystick({ onChange }) {
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const active = useRef(false)
@@ -15,12 +21,45 @@ function VirtualJoystick({ onChange }) {
     const rect = event.currentTarget.getBoundingClientRect()
     const dx = event.clientX - rect.left - rect.width / 2
     const dy = event.clientY - rect.top - rect.height / 2
-    const limit = rect.width * .34, length = Math.hypot(dx, dy), scale = length > limit ? limit / length : 1
-    const x = dx * scale, y = dy * scale
-    setOffset({ x, y }); onChange({ x: x / limit, y: y / limit })
+    const limit = rect.width * .34
+    const length = Math.hypot(dx, dy)
+    const factor = length > limit ? limit / length : 1
+    const x = dx * factor
+    const y = dy * factor
+    setOffset({ x, y })
+    onChange({ x: x / limit, y: y / limit })
   }
-  const stop = () => { active.current = false; setOffset({ x: 0, y: 0 }); onChange({ x: 0, y: 0 }) }
-  return <div className="joystick" onPointerDown={e => { active.current = true; e.currentTarget.setPointerCapture(e.pointerId); move(e) }} onPointerMove={e => active.current && move(e)} onPointerUp={stop} onPointerCancel={stop}><div className="joystick-knob" style={{ transform: `translate(${offset.x}px,${offset.y}px)` }}/></div>
+  const stop = () => {
+    active.current = false
+    setOffset({ x: 0, y: 0 })
+    onChange({ x: 0, y: 0 })
+  }
+  return <div className="joystick" aria-label="Analog movement control"
+    onPointerDown={event => { active.current = true; event.currentTarget.setPointerCapture(event.pointerId); move(event) }}
+    onPointerMove={event => active.current && move(event)}
+    onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>
+    <span className="joystick-ring" />
+    <div className="joystick-knob" style={{ transform: 'translate(' + offset.x + 'px,' + offset.y + 'px)' }} />
+  </div>
+}
+
+function DirectionPad({ onMove }) {
+  const directions = [
+    { key: 'up', x: 1, y: 0, Icon: ChevronUp, cls: 'dpad-up' },
+    { key: 'left', x: 0, y: 1, Icon: ChevronLeft, cls: 'dpad-left' },
+    { key: 'right', x: 0, y: 2, Icon: ChevronRight, cls: 'dpad-right' },
+    { key: 'down', x: 1, y: 1, Icon: ChevronDown, cls: 'dpad-down' }
+  ]
+  return <div className="dpad" aria-label="Manual directional buttons">
+    {directions.map(({ key, Icon, cls }) => <button key={key} className={'dpad-key ' + cls}
+      aria-label={'Move ' + key}
+      onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onMove(key, true) }}
+      onPointerUp={() => onMove(key, false)}
+      onPointerCancel={() => onMove(key, false)}
+      onLostPointerCapture={() => onMove(key, false)}>
+      <Icon size={18} strokeWidth={2.5}/>
+    </button>)}
+  </div>
 }
 
 export default function App() {
@@ -52,16 +91,18 @@ export default function App() {
   const originalName = useRef(savedName)
   const originalNameInput = useRef(savedName)
   const originalAvatar = useRef(savedAvatar)
-  const localPosition = useRef({ x: 1300, y: 1400 })
+  const localPosition = useRef({ x: 1540, y: 3660 })
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
   const isChatOpenRef = useRef(false)
+  const dpadKeys = useRef(new Set())
 
-  const addChat = useCallback((message) => {
-    setMessages(old => [...old.slice(-49), message])
+  const addChat = useCallback((message) => setMessages(old => [...old.slice(-49), message]), [])
+  const sendPosition = useCallback((x, y, moving, fling) => {
+    localPosition.current = { x, y }
+    network.current?.sendPosition(x, y, moving, fling)
   }, [])
-  const sendPosition = useCallback((x, y, moving, fling) => { localPosition.current = { x, y }; network.current?.sendPosition(x, y, moving, fling) }, [])
 
   const openChat = useCallback(() => {
     isChatOpenRef.current = true
@@ -84,7 +125,8 @@ export default function App() {
     if (!clean || network.current) return
     document.activeElement?.blur()
     setName(clean)
-    originalName.current = clean; originalAvatar.current = avatar
+    originalName.current = clean
+    originalAvatar.current = avatar
     try { localStorage.setItem('browserhangout-name', clean) } catch {}
     setLocalPlayer({ name: clean, region: detectRegion(), avatar, ping: null, isAdmin })
     setJoined(true)
@@ -95,12 +137,12 @@ export default function App() {
       isAdmin,
       onPlayers: ({ players: list, local }) => {
         setPlayers(list)
+        if (Number.isFinite(local?.x) && Number.isFinite(local?.y)) localPosition.current = { x: local.x, y: local.y }
         setLocalPlayer(previous => ({ ...previous, ...local }))
       },
       onChat: addChat,
       onStatus: setStatus,
-      onLocalId: (id) => setLocalPlayer(previous => ({ ...previous, id })),
-      onAdminCommand: () => {}
+      onLocalId: (id) => setLocalPlayer(previous => ({ ...previous, id }))
     })
   }
 
@@ -113,12 +155,15 @@ export default function App() {
     setPlayers([])
     setMessages([])
     setLocalChat(null)
-    localPosition.current = { x: 1300, y: 1400 }
+    localPosition.current = { x: 1540, y: 3660 }
     setName(originalNameInput.current)
     setSafeMode(false)
     setGhostMode(false)
     setAdminPanel(false)
     setAdminTarget(null)
+    setMoveVector({ x: 0, y: 0 })
+    setSprinting(false)
+    dpadKeys.current.clear()
   }
 
   const sendChat = (event) => {
@@ -126,8 +171,13 @@ export default function App() {
     const text = chatInput.trim().slice(0, 180)
     if (!text || !network.current) return
     const at = Date.now()
-    // Trystero broadcasts only to remote peers; reflect the sender locally first.
-    addChat({ id: crypto.randomUUID(), peerId: localPlayer.id, name: localPlayer.ghostMode ? '?' : localPlayer.name, region: localPlayer.ghostMode || safeMode ? '' : localPlayer.region, text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode, ghostMode: localPlayer.ghostMode, safeMode })
+    addChat({
+      id: crypto.randomUUID(), peerId: localPlayer.id,
+      name: localPlayer.ghostMode ? '?' : localPlayer.name,
+      region: localPlayer.ghostMode || safeMode ? '' : localPlayer.region,
+      text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode,
+      ghostMode: localPlayer.ghostMode, safeMode
+    })
     setLocalChat({ text, expiresAt: at + 6000 })
     network.current.sendMessage(text)
     setChatInput('')
@@ -143,6 +193,7 @@ export default function App() {
     setLocalPlayer(previous => ({ ...previous, ...profile }))
     network.current?.updateProfile(profile)
   }
+
   const toggleGhostMode = () => {
     const next = !ghostMode
     setGhostMode(next)
@@ -150,15 +201,16 @@ export default function App() {
     setLocalPlayer(previous => ({ ...previous, ...profile }))
     network.current?.updateProfile(profile)
   }
+
   const applySelfScale = () => {
     const scale = Number(selfScale)
-    if (!Number.isFinite(scale) || scale <= 0 || scale > 8) return
+    if (!Number.isFinite(scale) || scale < .08 || scale > 8) return
     setLocalPlayer(previous => ({ ...previous, scale }))
     network.current?.updateProfile({ scale })
   }
   const applyTargetScale = () => {
     const scale = Number(targetScale)
-    if (!adminTarget || !Number.isFinite(scale) || scale <= 0 || scale > 8) return
+    if (!adminTarget || !Number.isFinite(scale) || scale < .08 || scale > 8) return
     network.current?.sendAdminCommand(adminTarget.id, 'setScale', { scale })
     setAdminTarget(null)
   }
@@ -167,6 +219,7 @@ export default function App() {
     network.current?.sendAdminCommand(adminTarget.id, type, extra)
     setAdminTarget(null)
   }
+
   const toggleFullscreen = async () => {
     try {
       if (!document.fullscreenElement && !document.webkitFullscreenElement) {
@@ -197,6 +250,22 @@ export default function App() {
     }
   }
 
+  const setPadDirection = (direction, active) => {
+    if (active) dpadKeys.current.add(direction)
+    else dpadKeys.current.delete(direction)
+    const x = (dpadKeys.current.has('right') ? 1 : 0) - (dpadKeys.current.has('left') ? 1 : 0)
+    const y = (dpadKeys.current.has('down') ? 1 : 0) - (dpadKeys.current.has('up') ? 1 : 0)
+    setMoveVector(previous => {
+      const analog = previous.analog || { x: 0, y: 0 }
+      return { ...analog, x: Math.max(-1, Math.min(1, x + analog.x)), y: Math.max(-1, Math.min(1, y + analog.y)) }
+    })
+  }
+  const onAnalogMove = (value) => setMoveVector(previous => {
+    const x = (dpadKeys.current.has('right') ? 1 : 0) - (dpadKeys.current.has('left') ? 1 : 0)
+    const y = (dpadKeys.current.has('down') ? 1 : 0) - (dpadKeys.current.has('up') ? 1 : 0)
+    return { analog: value, x: Math.max(-1, Math.min(1, value.x + x)), y: Math.max(-1, Math.min(1, value.y + y)) }
+  })
+
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages])
@@ -209,130 +278,178 @@ export default function App() {
         openChat()
         return
       }
-      if (event.key === 'Escape' && isChatOpenRef.current) {
-        event.preventDefault()
-        closeChat()
+      if (event.key === 'Escape') {
+        if (isChatOpenRef.current) { event.preventDefault(); closeChat() }
+        else { setAdminPanel(false); setAdminTarget(null); setEmotePanel(false) }
       }
+      if (event.key.toLowerCase() === 'e' && !isChatOpenRef.current) setEmotePanel(value => !value)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [joined, openChat, closeChat])
 
   useEffect(() => () => network.current?.close(), [])
-  useEffect(() => { const update = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement)); document.addEventListener('fullscreenchange', update); document.addEventListener('webkitfullscreenchange', update); return () => { document.removeEventListener('fullscreenchange', update); document.removeEventListener('webkitfullscreenchange', update) } }, [])
+  useEffect(() => {
+    const update = () => setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement))
+    document.addEventListener('fullscreenchange', update)
+    document.addEventListener('webkitfullscreenchange', update)
+    return () => {
+      document.removeEventListener('fullscreenchange', update)
+      document.removeEventListener('webkitfullscreenchange', update)
+    }
+  }, [])
 
   const online = players.length + (joined ? 1 : 0)
-  const statusLabel = status === 'connected' ? 'Connected' : status === 'connecting' ? 'Finding people…' : status === 'relay-error' ? 'Relay unavailable' : status === 'full' ? 'Room is full' : status === 'solo' ? 'Solo' : 'Offline'
+  const statusLabel = status === 'connected' ? 'ONLINE' : status === 'connecting' ? 'CONNECTING' :
+    status === 'relay-error' ? 'RELAY ISSUE' : status === 'full' ? 'ROOM FULL' : status === 'solo' ? 'SOLO' : 'OFFLINE'
 
-  return <main className="relative h-[100dvh] w-full overflow-hidden bg-[#17251a]">
+  return <main className="app-shell">
     <GameCanvas
-      joined={joined}
-      player={localPlayer}
-      players={players}
-      localChat={localChat}
-      safeMode={safeMode}
-      isChatOpenRef={isChatOpenRef}
-      onMove={sendPosition}
-      onSelectPlayer={setAdminTarget}
+      joined={joined} player={localPlayer} players={players} localChat={localChat}
+      isChatOpenRef={isChatOpenRef} onMove={sendPosition} onSelectPlayer={setAdminTarget}
       onEmote={(emoji) => network.current?.sendEmote(emoji)}
-      moveVector={moveVector}
-      sprinting={sprinting}
-      minimapVisible={mapVisible}
+      moveVector={moveVector} sprinting={sprinting} minimapVisible={mapVisible}
     />
-    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#102018]/10 via-transparent to-[#102018]/10" />
+    <div className="world-vignette" />
 
-    {!joined ? <section className="absolute inset-0 flex items-center justify-center overflow-y-auto p-5">
-      <div className="panel-glass my-auto w-full max-w-[440px] rounded-[28px] p-7 sm:p-9">
-        <div className="mb-7 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#d7e8c5] text-[#263d2b]"><Leaf size={21}/></div>
-          <div><p className="font-display text-[19px] font-extrabold tracking-tight">BrowserHangout</p><p className="text-[11px] tracking-[.18em] text-[#a9b7a7]">GARDEN HIDEAWAY</p></div>
+    {!joined ? <section className="lobby-screen">
+      <div className="lobby-card">
+        <div className="lobby-brand">
+          <div className="brand-mark"><Compass size={22}/></div>
+          <div><p className="brand-name">BrowserHangout</p><p className="brand-subtitle">A CITY MADE FOR HANGING OUT</p></div>
         </div>
-        <div className="mb-6 flex items-center gap-4 rounded-2xl border border-white/10 bg-black/10 p-4">
-          <div className="avatar-preview">
-            {avatar ? <img src={avatar} alt="Avatar preview"/> : <span>?</span>}
-          </div>
-          <div className="min-w-0 flex-1"><p className="text-sm font-semibold">Your little avatar</p><p className="mt-1 text-xs leading-relaxed text-[#aab7a8]">Pick a photo or keep the classic question-mark look.</p>
-            <button type="button" onClick={() => avatarInputRef.current?.click()} className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#d5e8c2] hover:text-white"><Camera size={13}/> Upload Foto Avatar</button>
-          </div>
+        <div className="lobby-hero">
+          <div className="lobby-avatar">{avatar ? <img src={avatar} alt="Avatar preview"/> : <span>?</span>}</div>
+          <div className="lobby-hero-copy"><p>YOUR LITTLE CORNER</p><span>Meet people. Wander around. Stay a while.</span></div>
+          <button className="quiet-button" type="button" onClick={() => avatarInputRef.current?.click()}><Camera size={15}/> {avatarBusy ? 'Processing' : 'Change photo'}</button>
         </div>
-        <label className="mb-2 block text-xs font-bold uppercase tracking-[.13em] text-[#c2cdbf]" htmlFor="player-name">Nama pemain</label>
-        <input id="player-name" maxLength={32} value={name} onChange={event => setName(event.target.value)} onKeyDown={event => event.key === 'Enter' && connect()} placeholder="What should we call you?" className="h-12 w-full rounded-xl border border-white/10 bg-[#0c160f]/70 px-4 text-sm text-white outline-none transition placeholder:text-[#718071] focus:border-[#b4d59c]/70 focus:ring-2 focus:ring-[#b4d59c]/10"/>
-        <div className="mt-2 flex justify-between text-[11px] text-[#899a89]"><span>Saved on this device only.</span><span>{name.length}/32</span></div>
-        {avatarError && <p className="mt-3 text-xs text-rose-300">{avatarError}</p>}
-        <button onClick={connect} disabled={!name.trim()} className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d9e9c7] text-sm font-extrabold text-[#233b29] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">Masuk Taman <ArrowUpRight size={17}/></button>
-        <div className="mt-5 flex items-center justify-center gap-2 text-[11px] text-[#8fa08e]"><span className="h-1.5 w-1.5 rounded-full bg-[#9cce85]"/> No account · No database · Just hang out</div>
+        <label className="field-label" htmlFor="player-name">DISPLAY NAME</label>
+        <input id="player-name" className="text-field" maxLength={32} value={name}
+          onChange={event => setName(event.target.value)}
+          onKeyDown={event => event.key === 'Enter' && connect()}
+          placeholder="Enter your name"/>
+        <div className="field-foot"><span>Saved on this device only</span><span>{name.length}/32</span></div>
+        {avatarError && <p className="inline-error">{avatarError}</p>}
+        <button className="join-button" onClick={connect} disabled={!name.trim()}>
+          Enter the city <ArrowUpRight size={18}/>
+        </button>
+        <div className="lobby-foot"><span className="live-dot"/> Peer-to-peer · No account · No database</div>
       </div>
     </section> : <>
-      <header className="pointer-events-none absolute left-4 top-4 flex items-center gap-3 sm:left-6 sm:top-6">
-        <div className="panel-glass flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d7e8c5] text-[#263d2b]"><Leaf size={17}/></div>
-          <div><p className="font-display text-sm font-extrabold leading-tight">BrowserHangout</p><p className="text-[10px] text-[#a5b5a4]">GARDEN HIDEAWAY</p></div>
+      <header className="game-topbar">
+        <div className="brand-lockup">
+          <div className="brand-mark small"><Compass size={17}/></div>
+          <div><p className="brand-name">BrowserHangout</p><p className="brand-subtitle">CITY DISTRICT / GLOBAL ROOM</p></div>
         </div>
-        <div className="panel-glass flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#dce8d9]"><span className={`h-2 w-2 rounded-full ${status === 'connected' ? 'bg-emerald-400' : status === 'connecting' ? 'animate-pulse bg-amber-300' : 'bg-rose-400'}`}/>{statusLabel}</div>
+        <div className="connection-pill"><span className={'status-light ' + (status === 'connected' ? 'online' : status === 'connecting' ? 'pending' : '')}/>{statusLabel}</div>
       </header>
-      <div className="absolute right-3 top-3 z-30 flex gap-1.5 sm:right-6 sm:top-6">
-        <button onClick={() => setChatPanel(v => !v)} className="icon-button" aria-label="Toggle chat"><MessageCircle size={16}/></button>
-        <button onClick={() => setMapVisible(v => !v)} className="icon-button" aria-label="Toggle map"><MapIcon size={16}/></button>
-        <button onClick={() => setEmotePanel(v => !v)} className="icon-button" aria-label="Toggle emotes"><Smile size={16}/></button>
-        <button onClick={toggleFullscreen} className="icon-button" aria-label="Fullscreen">{fullscreen ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button>
-      </div>
-      {emotePanel && <div className="panel-glass absolute right-3 top-14 z-30 flex gap-1 rounded-xl p-2 sm:right-6">{EMOTES.map(emoji => <button key={emoji} onClick={() => network.current?.sendEmote(emoji)} className="rounded-lg p-2 text-xl hover:bg-white/10">{emoji}</button>)}</div>}
 
-      <aside className={`panel-glass absolute right-3 top-14 z-20 w-[min(350px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl sm:right-6 sm:top-6 ${chatPanel ? 'flex' : 'hidden md:flex'}`}>
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-          <div className="flex items-center gap-2"><MessageCircle size={15} className="text-[#d5e8c2]"/><span className="text-xs font-bold">Global chat</span></div>
-          <div className="flex items-center gap-2 text-[11px] text-[#b8c7b5]"><Users size={13}/><span>{online} Online</span>
-            <button onClick={() => chatOpen ? closeChat() : openChat()} className="ml-1 rounded p-1 text-white/60 hover:bg-white/10" aria-label={chatOpen ? 'Close chat input' : 'Open chat input'}>{chatOpen ? <X size={13}/> : <MessageCircle size={13}/>}</button>
-          </div>
+      <nav className="top-tools" aria-label="Game panels">
+        <button className={'tool-button ' + (chatPanel ? 'selected' : '')} onClick={() => setChatPanel(value => !value)} aria-label="Toggle chat"><MessageCircle size={17}/><span>Chat</span></button>
+        <button className={'tool-button ' + (mapVisible ? 'selected' : '')} onClick={() => setMapVisible(value => !value)} aria-label="Toggle map"><MapIcon size={17}/><span>Map</span></button>
+        <button className={'tool-button ' + (emotePanel ? 'selected' : '')} onClick={() => setEmotePanel(value => !value)} aria-label="Toggle emotes"><Smile size={17}/><span>Emotes</span></button>
+        <button className="tool-button compact" onClick={toggleFullscreen} aria-label="Toggle fullscreen">{fullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}</button>
+      </nav>
+
+      {emotePanel && <div className="emote-dock">{EMOTES.map(emoji =>
+        <button key={emoji} onClick={() => network.current?.sendEmote(emoji)}>{emoji}</button>)}</div>}
+
+      <aside className={'chat-window ' + (chatPanel ? 'is-open' : '')}>
+        <div className="panel-heading">
+          <div><p className="panel-eyebrow">LIVE CONVERSATION</p><h2>Global chat</h2></div>
+          <div className="online-count"><span className="status-light online"/>{online} online</div>
+          <button className="panel-close" onClick={() => setChatPanel(false)} aria-label="Close chat"><X size={16}/></button>
         </div>
-        <div className="chat-scroll flex max-h-[min(34vh,300px)] min-h-[92px] flex-col gap-2 overflow-y-auto px-4 py-3">
-          {messages.length === 0 && <div className="m-auto py-5 text-center"><p className="text-xs text-[#b4c3b1]">The garden is peaceful… for now.</p><p className="mt-1 text-[10px] text-[#819180]">Say hello to everyone.</p></div>}
-          {messages.map(message => <div key={message.id} className={`text-[12px] leading-relaxed ${message.ghostMode ? 'text-violet-300' : message.isAdmin ? 'text-amber-200' : 'text-[#d2d9ce]'}`}>{message.ghostMode ? <span className="mr-1 font-black text-violet-300">?</span> : message.isAdmin ? <span className="mr-1 text-amber-200">♛</span> : null}<span className="font-bold">{message.name}</span><span className="ml-1 break-words">{message.text}</span></div>)}
+        <div className="chat-scroll">
+          {messages.length === 0 && <div className="chat-empty"><MessageCircle size={22}/><p>It's quiet in here.</p><span>Start the first conversation.</span></div>}
+          {messages.map(message => <div key={message.id} className={'chat-message ' + (message.ghostMode ? 'ghost' : message.isAdmin ? 'admin' : '')}>
+            <div className="chat-meta">{message.ghostMode ? '?' : message.name}{!message.ghostMode && message.region ? ' ' + regionFlag(message.region) : ''}</div>
+            <p>{message.text}</p>
+          </div>)}
           <div ref={chatEndRef}/>
         </div>
-        {chatOpen && <form onSubmit={sendChat} className="flex items-center gap-2 border-t border-white/10 p-2.5">
-          <input ref={chatInputRef} value={chatInput} onChange={event => setChatInput(event.target.value)} maxLength={180} placeholder="Message everyone…" className="h-9 min-w-0 flex-1 rounded-lg bg-black/20 px-3 text-xs text-white outline-none placeholder:text-[#819080] focus:ring-1 focus:ring-[#b9d7a5]/40"/>
-          <button aria-label="Send message" disabled={!chatInput.trim()} className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#d9e9c7] text-[#263d2b] disabled:opacity-40"><Send size={15}/></button>
-        </form>}
+        <form className="chat-composer" onSubmit={sendChat}>
+          <input ref={chatInputRef} value={chatInput} onChange={event => setChatInput(event.target.value)}
+            maxLength={180} placeholder="Write a message…" aria-label="Chat message"/>
+          <button disabled={!chatInput.trim()} aria-label="Send message"><Send size={16}/></button>
+        </form>
       </aside>
 
-      {online <= 1 && <div className="panel-glass absolute right-4 top-[min(44vh,380px)] rounded-xl px-3 py-2 text-[10px] text-[#bdcbb8] sm:right-6">Buka di tab lain / ajak teman untuk lihat pemain online</div>}
+      {online <= 1 && <div className="solo-note"><Users size={14}/> Open another tab or invite a friend to populate the city.</div>}
 
-      <div className="panel-glass absolute bottom-4 left-4 flex items-center gap-3 rounded-xl px-3 py-2.5 sm:bottom-6 sm:left-6">
-        <div className="avatar-small">{safeMode || ghostMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}</div>
-        <div><p className="text-xs font-bold">{ghostMode ? '?' : localPlayer.name}</p><p className="text-[10px] text-[#a8b8a6]">{ghostMode ? '' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region)}</p></div>
+      {mapVisible && <div className="map-card">
+        <div className="map-card-head"><span>MINIMAP</span><span>LIVE</span></div>
+        <div className="map-card-canvas"><canvas id="minimap-placeholder" /></div>
+      </div>}
+
+      <div className="player-card">
+        <div className={'player-avatar ' + (ghostMode ? 'ghost-avatar' : '')}>
+          {ghostMode ? <Ghost size={19}/> : safeMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}
+        </div>
+        <div className="player-copy"><p>{ghostMode ? '?' : localPlayer.name}</p><span>{ghostMode ? 'UNKNOWN ENTITY' : safeMode ? 'PRIVATE PROFILE' : regionFlag(localPlayer.region) + '  ' + (localPlayer.region || 'GLOBAL')}</span></div>
+        <span className="player-state-dot"/>
       </div>
 
-      <div className="absolute bottom-40 right-3 flex max-w-[62vw] flex-wrap items-center justify-end gap-1.5 sm:bottom-6 sm:right-6 sm:max-w-none sm:gap-2">
-        <div className="panel-glass hidden items-center gap-2 rounded-xl px-3 py-2.5 text-[11px] text-[#c0cdbd] sm:flex"><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">WASD</kbd> Gerak <span className="mx-1 text-white/20">·</span><kbd className="rounded bg-white/10 px-1.5 py-1 font-bold">/</kbd> Chat</div>
-        <button onClick={() => avatarInputRef.current?.click()} disabled={avatarBusy} className="panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-[#e3e9df] hover:bg-white/10 disabled:opacity-50"><Camera size={14}/>{avatarBusy ? 'Memproses…' : 'Ganti Avatar'}</button>
-        {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} className="panel-glass rounded-xl px-3 py-2.5 text-[11px] font-semibold text-amber-200"><Settings size={14}/>Admin</button>}
-        <button onClick={toggleSafeMode} aria-pressed={safeMode} className={`panel-glass inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold ${safeMode ? 'text-[#d8e9c8]' : 'text-[#e3e9df]'} hover:bg-white/10`}>{safeMode ? <ShieldOff size={14}/> : <ShieldCheck size={14}/>}<span className="hidden sm:inline">Mode Aman</span> {safeMode ? 'On' : 'Off'}</button>
-        <button onClick={leave} className="panel-glass rounded-xl px-3.5 py-2.5 text-[11px] font-bold text-[#e3e9df] transition hover:bg-rose-950/70">Leave</button>
+      <div className="desktop-actionbar">
+        <div className="control-hint"><kbd>W A S D</kbd><span>Move</span><kbd>/</kbd><span>Chat</span><kbd>1–5</kbd><span>Emote</span></div>
+        <button className="soft-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarBusy}><Camera size={15}/>{avatarBusy ? 'Processing' : 'Avatar'}</button>
+        <button className={'soft-button ' + (safeMode ? 'active' : '')} onClick={toggleSafeMode}>{safeMode ? <ShieldOff size={15}/> : <ShieldCheck size={15}/>}Privacy</button>
+        {localPlayer.isAdmin && <button className="admin-launch" onClick={() => setAdminPanel(true)}><Settings2 size={16}/> Admin tools</button>}
+        <button className="leave-button" onClick={leave}><LogOut size={15}/> Leave</button>
       </div>
-      <div className="mobile-controls md:hidden">
-        <VirtualJoystick onChange={setMoveVector}/>
-        <div className="mobile-actions">
-          <button className={`action-round ${sprinting ? 'active' : ''}`} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setSprinting(true) }} onPointerUp={() => setSprinting(false)} onPointerCancel={() => setSprinting(false)}>RUN</button>
-          <button className="action-round" onClick={openChat}><MessageCircle size={19}/></button>
+
+      <div className="mobile-controls">
+        <VirtualJoystick onChange={onAnalogMove}/>
+        <DirectionPad onMove={setPadDirection}/>
+        <div className="mobile-action-stack">
+          <button className={'mobile-action sprint ' + (sprinting ? 'active' : '')}
+            onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); setSprinting(true) }}
+            onPointerUp={() => setSprinting(false)} onPointerCancel={() => setSprinting(false)}
+            onLostPointerCapture={() => setSprinting(false)}><Zap size={19}/><span>RUN</span></button>
+          <button className="mobile-action" onClick={openChat}><MessageCircle size={19}/><span>CHAT</span></button>
+          <button className="mobile-action" onClick={() => setEmotePanel(value => !value)}><Smile size={19}/><span>EMOTE</span></button>
+        </div>
+        <div className="mobile-utility-row">
+          <button onClick={() => setMapVisible(value => !value)} aria-label="Toggle minimap"><MapIcon size={17}/></button>
+          <button onClick={toggleSafeMode} aria-label="Toggle privacy">{safeMode ? <ShieldOff size={17}/> : <ShieldCheck size={17}/>}</button>
+          <button onClick={toggleFullscreen} aria-label="Toggle fullscreen">{fullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}</button>
+          {localPlayer.isAdmin && <button onClick={() => setAdminPanel(true)} aria-label="Admin tools"><Settings2 size={17}/></button>}
         </div>
       </div>
-      {localPlayer.isAdmin && adminPanel && <div className="panel-glass absolute left-1/2 top-1/2 z-40 w-[min(330px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#b99a62]/35 p-4 shadow-2xl">
-        <div className="mb-3 flex items-center justify-between"><div><p className="text-sm font-bold text-[#e8d19a]">♛ Admin Console</p><p className="text-[10px] text-white/45">Personal controls</p></div><button onClick={() => setAdminPanel(false)} className="rounded-lg p-1.5 hover:bg-white/10"><X size={15}/></button></div>
-        <p className="mb-2 text-xs font-bold">Ukuran tubuh sendiri</p>
-        <div className="mb-3 flex gap-2"><input type="number" min="0.08" max="8" step="0.05" value={selfScale} onChange={e => setSelfScale(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-black/30 px-3 text-xs outline-none"/><button onClick={applySelfScale} className="rounded-lg bg-[#d8c18f] px-3 text-xs font-bold text-[#292216]">Set</button><button onClick={() => { setSelfScale('1'); setLocalPlayer(p => ({...p,scale:1})); network.current?.updateProfile({scale:1}) }} className="rounded-lg border border-white/15 px-3 text-xs">Reset</button></div>
-        <button onClick={toggleGhostMode} className={`flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-xs font-semibold ${ghostMode ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-white/5'}`}><Ghost size={16}/> Ghost Mode {ghostMode ? 'ON' : 'OFF'}</button>
+
+      {adminPanel && localPlayer.isAdmin && <div className="modal-backdrop" onPointerDown={event => event.target === event.currentTarget && setAdminPanel(false)}>
+        <section className="control-modal">
+          <div className="modal-heading"><div className="modal-icon"><Settings2 size={19}/></div><div><p className="panel-eyebrow">PRIVILEGED CONTROLS</p><h2>Admin console</h2></div><button className="panel-close" onClick={() => setAdminPanel(false)}><X size={17}/></button></div>
+          <div className="modal-section"><label className="field-label" htmlFor="self-scale">YOUR BODY SCALE</label><div className="scale-row">
+            <input id="self-scale" className="text-field" type="number" min=".08" max="8" step=".05" value={selfScale} onChange={event => setSelfScale(event.target.value)}/>
+            <button className="accent-button" onClick={applySelfScale}><Check size={15}/> Apply</button>
+            <button className="quiet-button" onClick={() => { setSelfScale('1'); setLocalPlayer(p => ({...p, scale:1})); network.current?.updateProfile({scale:1}) }}>Reset</button>
+          </div><p className="field-help">Enter a multiplier from 0.08× to 8×.</p></div>
+          <button className={'ghost-toggle ' + (ghostMode ? 'enabled' : '')} onClick={toggleGhostMode}>
+            <div className="ghost-toggle-icon"><Ghost size={19}/></div><div><b>Reaper disguise</b><span>{ghostMode ? 'Active · identity concealed' : 'Wear the spectral cloak and scythe'}</span></div><span className="toggle-state">{ghostMode ? 'ON' : 'OFF'}</span>
+          </button>
+          <div className="modal-footer"><span>Admin appearance is now cyan, not gold.</span><button onClick={() => setAdminPanel(false)}>Done</button></div>
+        </section>
       </div>}
-      {adminTarget && localPlayer.isAdmin && <div className="panel-glass absolute left-1/2 top-1/2 z-30 w-[min(260px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#b99a62]/40 p-3 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold text-[#e8d19a]">♛ Admin · {adminTarget.name}</p><button onClick={() => setAdminTarget(null)} className="rounded p-1 text-white/60 hover:bg-white/10"><X size={14}/></button></div>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            ['jail','Kurung'],['release','Bebaskan'],['grab','Seret'],['ungrab','Lepas'],['fling','Troll'],['freeze','Bekukan 10s'],['summon','Teleport ke saya']
-          ].map(([type,label]) => <button key={type} onClick={() => { network.current?.sendAdminCommand(adminTarget.id, type, type === 'summon' ? localPosition.current : {}); setAdminTarget(null) }} className="rounded-lg border border-white/10 bg-white/5 px-2 py-2 text-[11px] font-semibold text-white hover:border-[#b99a62]/50 hover:bg-[#b99a62]/10">{label}</button>)}
-        </div>
-        <div className="mt-3 rounded-xl border border-white/10 bg-black/15 p-3"><p className="mb-2 text-xs font-bold">Ukuran target (×)</p><div className="flex gap-2"><input type="number" min="0.08" max="8" step="0.05" value={targetScale} onChange={e => setTargetScale(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg bg-black/30 px-3 text-xs outline-none"/><button onClick={applyTargetScale} className="rounded-lg bg-[#d8c18f] px-3 text-xs font-bold text-[#292216]">Set</button><button onClick={() => adminAction('resetScale')} className="rounded-lg border border-white/15 px-3 text-xs">Reset</button></div></div>
+
+      {adminTarget && localPlayer.isAdmin && <div className="modal-backdrop" onPointerDown={event => event.target === event.currentTarget && setAdminTarget(null)}>
+        <section className="control-modal target-modal">
+          <div className="modal-heading"><div className="modal-icon target"><Users size={19}/></div><div><p className="panel-eyebrow">PLAYER MODERATION</p><h2>{adminTarget.name || 'Unknown player'}</h2></div><button className="panel-close" onClick={() => setAdminTarget(null)}><X size={17}/></button></div>
+          <div className="admin-grid">
+            {[
+              ['jail','Jail'],['release','Release'],['grab','Grab'],['ungrab','Drop'],
+              ['fling','Fling'],['freeze','Freeze 10s'],['summon','Summon']
+            ].map(([type,label]) => <button key={type} className="admin-action-button" onClick={() =>
+              adminAction(type, type === 'summon' ? localPosition.current : {})}>{label}</button>)}
+          </div>
+          <div className="modal-section"><label className="field-label" htmlFor="target-scale">TARGET BODY SCALE</label><div className="scale-row">
+            <input id="target-scale" className="text-field" type="number" min=".08" max="8" step=".05" value={targetScale} onChange={event => setTargetScale(event.target.value)}/>
+            <button className="accent-button" onClick={applyTargetScale}>Apply</button>
+            <button className="quiet-button" onClick={() => adminAction('resetScale')}>Reset</button>
+          </div></div>
+        </section>
       </div>}
-      {avatarError && <div className="panel-glass absolute bottom-[68px] right-4 max-w-[300px] rounded-xl px-3 py-2 text-xs text-rose-200 sm:right-6">{avatarError}</div>}
+      {avatarError && <div className="toast-error">{avatarError}</div>}
     </>}
 
     <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarFile} className="hidden" aria-label="Upload avatar image"/>
