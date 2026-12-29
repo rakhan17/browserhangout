@@ -12,6 +12,13 @@ test('the city spawn is on safe walkable ground', () => {
   assert.equal(isWalkable(spawn.x, spawn.y), true)
 })
 
+test('the coastal outline blocks the surrounding sea', () => {
+  assert.equal(isWalkable(20, WORLD.height / 2), false)
+  assert.equal(isWalkable(WORLD.width - 20, WORLD.height / 2), false)
+  assert.equal(isWalkable(WORLD.width / 2, 20), false)
+  assert.equal(isWalkable(WORLD.width / 2, WORLD.height - 20), false)
+})
+
 test('the city is larger than the previous garden map', () => {
   assert.equal(WORLD.width, 3600)
   assert.equal(WORLD.height, 5538)
