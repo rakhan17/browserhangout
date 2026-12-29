@@ -205,7 +205,8 @@ export function connectRoom({
     peer.safeMode = privateProfile
     const bubbleAt = message.at
     const expiresAt = bubbleAt + 5000
-    peer.chatBubbles = [...(peer.chatBubbles || []).filter(item => item.expiresAt > Date.now()), { id: message.id, text: message.text, at: bubbleAt, expiresAt }].slice(-3)
+    const previousBubbles = (peer.chatBubbles || []).filter(item => item.expiresAt > Date.now()).map(item => ({ ...item, shiftFrom: 41, shiftAt: bubbleAt }))
+    peer.chatBubbles = [...previousBubbles, { id: message.id, text: message.text, at: bubbleAt, expiresAt, shiftFrom: 0, shiftAt: bubbleAt }].slice(-3)
     peer.chatText = message.text
     peer.chatExpiresAt = expiresAt
     peer.lastSeen = Date.now()
@@ -393,7 +394,8 @@ export function connectRoom({
     const at = Date.now()
     const messageId = makeId()
     const expiresAt = at + 5000
-    local.chatBubbles = [...(local.chatBubbles || []).filter(item => item.expiresAt > at), { id: messageId, text: clean, at, expiresAt }].slice(-3)
+    const previousBubbles = (local.chatBubbles || []).filter(item => item.expiresAt > at).map(item => ({ ...item, shiftFrom: 41, shiftAt: at }))
+    local.chatBubbles = [...previousBubbles, { id: messageId, text: clean, at, expiresAt, shiftFrom: 0, shiftAt: at }].slice(-3)
     local.chatText = clean
     local.chatExpiresAt = expiresAt
     stateAction.send(snapshot())
