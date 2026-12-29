@@ -203,7 +203,7 @@ export function connectRoom({
     peer.isAdmin = Boolean(data.isAdmin)
     peer.ghostMode = hidden
     peer.safeMode = privateProfile
-    const bubbleAt = message.at
+    const bubbleAt = Date.now()
     const expiresAt = bubbleAt + 5000
     const previousBubbles = (peer.chatBubbles || []).filter(item => item.expiresAt > Date.now()).map(item => ({ ...item, shiftFrom: 41, shiftAt: bubbleAt }))
     peer.chatBubbles = [...previousBubbles, { id: message.id, text: message.text, at: bubbleAt, expiresAt, shiftFrom: 0, shiftAt: bubbleAt }].slice(-3)
