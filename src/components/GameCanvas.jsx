@@ -36,6 +36,71 @@ function drawTree(ctx, tree) {
   ctx.fill()
 }
 
+function drawInterior(ctx, house) {
+  const { x, y, width: w, height: h } = house
+  ctx.save()
+  // Replace the baked roof with a visible top-down room when occupied.
+  ctx.fillStyle = '#9aad77'
+  ctx.fillRect(x - 8, y - 9, w + 16, h + 18)
+  ctx.fillStyle = '#bd956d'
+  ctx.fillRect(x + 7, y + 7, w - 14, h - 14)
+  ctx.strokeStyle = '#8b6b4f'
+  ctx.lineWidth = 2
+  for (let plank = 1; plank < 6; plank++) {
+    const py = y + 7 + plank * (h - 14) / 6
+    ctx.beginPath()
+    ctx.moveTo(x + 8, py)
+    ctx.lineTo(x + w - 8, py)
+    ctx.stroke()
+  }
+
+  // Rug and compact furniture, sized to the house footprint.
+  ctx.fillStyle = '#6d8270'
+  rounded(ctx, x + w * .35, y + h * .38, w * .34, h * .34, 8)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(245,235,210,.7)'
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+
+  ctx.fillStyle = '#e3d5bd'
+  rounded(ctx, x + 13, y + 13, w * .3, h * .25, 6)
+  ctx.fill()
+  ctx.fillStyle = '#9a795c'
+  ctx.fillRect(x + 17, y + 17, w * .3 - 8, 8)
+  ctx.fillStyle = '#f0e8d9'
+  ctx.fillRect(x + 20, y + 18, w * .3 - 14, 6)
+
+  ctx.fillStyle = '#805d43'
+  rounded(ctx, x + w * .62, y + h * .18, w * .23, h * .2, 5)
+  ctx.fill()
+  ctx.fillStyle = '#d9c4a1'
+  ctx.fillRect(x + w * .65, y + h * .21, w * .17, h * .12)
+
+  ctx.fillStyle = '#75543d'
+  ctx.fillRect(x + w * .14, y + h * .59, w * .2, 7)
+  ctx.fillRect(x + w * .17, y + h * .55, 5, 16)
+  ctx.fillRect(x + w * .29, y + h * .55, 5, 16)
+
+  // Solid walls with a gap at the open south-facing door.
+  ctx.strokeStyle = '#6d5a48'
+  ctx.lineWidth = 8
+  ctx.lineCap = 'square'
+  ctx.beginPath()
+  ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + w - 3, y + 3)
+  ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + 3, y + h - 3)
+  ctx.moveTo(x + w - 3, y + 3); ctx.lineTo(x + w - 3, y + h - 3)
+  ctx.moveTo(x + 3, y + h - 3); ctx.lineTo(x + w * .38, y + h - 3)
+  ctx.moveTo(x + w * .62, y + h - 3); ctx.lineTo(x + w - 3, y + h - 3)
+  ctx.stroke()
+
+  // Roof fades to ten percent, leaving the room readable beneath it.
+  ctx.globalAlpha = .1
+  ctx.fillStyle = house.roof || '#b9674f'
+  ctx.fillRect(x + 5, y + 5, w - 10, h - 10)
+  ctx.globalAlpha = 1
+  ctx.restore()
+}
+
 function buildMap() {
   const canvas = document.createElement('canvas')
   canvas.width = WORLD.width
@@ -377,10 +442,10 @@ export default function GameCanvas({
         ctx.stroke()
       } else {
         const gradient = ctx.createRadialGradient(-6, -7, 2, 0, 0, 18)
-        gradient.addColorStop(0, admin ? '#ead7a5' : '#bcc3c1')
-        gradient.addColorStop(1, admin ? '#367d8a' : '#727d7d')
+        gradient.addColorStop(0, admin ? '#dce8d6' : '#bcc3c1')
+        gradient.addColorStop(1, admin ? '#668b70' : '#727d7d')
         ctx.fillStyle = gradient
-        ctx.strokeStyle = admin ? '#78dce7' : '#485452'
+        ctx.strokeStyle = admin ? '#9fc2a6' : '#485452'
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
@@ -526,7 +591,7 @@ export default function GameCanvas({
         const radius = 22 + ((elapsed * 24 + i * 31) % 96)
         ctx.globalAlpha = 1 - (radius - 22) / 96
         ctx.beginPath()
-        ctx.ellipse(WATERFALL.x, WATERFALL.y + 125, radius * 1.7, radius * .48, 0, 0, Math.PI * 2)
+        ctx.ellipse(WATERFALL.x, WATERFALL.y + 15, radius * 1.7, radius * .48, 0, 0, Math.PI * 2)
         ctx.stroke()
       }
       for (let i = 0; i < 4; i++) {
@@ -688,6 +753,14 @@ export default function GameCanvas({
         }
       }
 
+      // Reveal interiors only while a player is inside one of the marked homes.
+      const occupants = [position, ...remoteRef.current.values()]
+      for (const house of INTERIOR_BUILDINGS) {
+        const occupied = occupants.some(actor => actor && actor.x > house.x &&
+          actor.x < house.x + house.width && actor.y > house.y && actor.y < house.y + house.height)
+        if (occupied) drawInterior(ctx, house)
+      }
+
       const local = {
         ...currentPlayer,
         facing: facingRef.current,
@@ -718,7 +791,7 @@ export default function GameCanvas({
       }
 
       if (joined && (Math.hypot(position.x - FOUNTAIN.x, position.y - FOUNTAIN.y) < 150 ||
-          Math.hypot(position.x - WATERFALL.x, position.y - WATERFALL.y - 105) < 220) &&
+          Math.hypot(position.x - WATERFALL.x, position.y - WATERFALL.y - 15) < 220) &&
           Math.random() < .22) {
         addParticle(position.x + (Math.random() - .5) * 30, position.y + 8, '#bcecf0', .48, 2.5 + Math.random() * 2, (Math.random() - .5) * 18, -18)
       }
