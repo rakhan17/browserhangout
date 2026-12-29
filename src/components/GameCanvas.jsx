@@ -459,26 +459,34 @@ export default function GameCanvas({
       }
 
       if (admin) {
-        ctx.shadowColor = 'rgba(104,169,148,.42)'
-        ctx.shadowBlur = 16
-        ctx.strokeStyle = 'rgba(154,201,180,.86)'
-        ctx.lineWidth = 1.8
+        ctx.shadowColor = 'rgba(104,169,148,.34)'
+        ctx.shadowBlur = 13
+        ctx.strokeStyle = 'rgba(154,201,180,.7)'
+        ctx.lineWidth = 1.5
+        ctx.setLineDash([3, 5])
         ctx.beginPath()
         ctx.arc(0, 0, 21, 0, Math.PI * 2)
         ctx.stroke()
+        ctx.setLineDash([])
         ctx.shadowBlur = 0
-        // Small cyan signal chevron, not a gold crown.
-        ctx.fillStyle = '#c4e1cf'
-        ctx.strokeStyle = '#436b59'
-        ctx.lineWidth = 1
+        // Floating identity seal: sage enamel, no crown or metallic yellow.
+        const markerY = -30 + Math.sin(elapsed * 2.1) * 1.4
+        ctx.fillStyle = '#e7efe2'
+        ctx.strokeStyle = '#52785c'
+        ctx.lineWidth = 1.2
         ctx.beginPath()
-        ctx.moveTo(-8, -27)
-        ctx.lineTo(0, -34 + Math.sin(elapsed * 2.1) * 1.5)
-        ctx.lineTo(8, -27)
-        ctx.lineTo(0, -23)
+        ctx.moveTo(0, markerY - 7)
+        ctx.lineTo(8, markerY)
+        ctx.lineTo(0, markerY + 7)
+        ctx.lineTo(-8, markerY)
         ctx.closePath()
         ctx.fill()
         ctx.stroke()
+        ctx.fillStyle = '#41664b'
+        ctx.font = '900 8px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('A', 0, markerY)
       }
       if (emoteActive) {
         const lift = Math.abs(Math.sin(elapsed * 8)) * 8
@@ -708,7 +716,7 @@ export default function GameCanvas({
         fling.vx *= Math.pow(.988, dt * 60)
         fling.vy *= Math.pow(.988, dt * 60)
         if (Math.random() < .65) {
-          addParticle(position.x + (Math.random() - .5) * 22, position.y - 5, '#8bdce7', .55, 2 + Math.random() * 3, (Math.random() - .5) * 35, -22)
+          addParticle(position.x + (Math.random() - .5) * 22, position.y - 5, '#d5e1d0', .55, 2 + Math.random() * 3, (Math.random() - .5) * 35, -22)
         }
         if (fling.age > 3.2 || Math.abs(fling.vx) + Math.abs(fling.vy) < 65) {
           flingRef.current = null
