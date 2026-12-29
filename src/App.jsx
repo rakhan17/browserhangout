@@ -91,7 +91,7 @@ export default function App() {
   const originalName = useRef(savedName)
   const originalNameInput = useRef(savedName)
   const originalAvatar = useRef(savedAvatar)
-  const localPosition = useRef({ x: 1540, y: 3660 })
+  const localPosition = useRef({ x: 1540, y: 4050 })
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
@@ -155,7 +155,7 @@ export default function App() {
     setPlayers([])
     setMessages([])
     setLocalChat(null)
-    localPosition.current = { x: 1540, y: 3660 }
+    localPosition.current = { x: 1540, y: 4050 }
     setName(originalNameInput.current)
     setSafeMode(false)
     setGhostMode(false)
@@ -376,11 +376,6 @@ export default function App() {
       </aside>
 
       {online <= 1 && <div className="solo-note"><Users size={14}/> Open another tab or invite a friend to populate the city.</div>}
-
-      {mapVisible && <div className="map-card">
-        <div className="map-card-head"><span>MINIMAP</span><span>LIVE</span></div>
-        <div className="map-card-canvas"><canvas id="minimap-placeholder" /></div>
-      </div>}
 
       <div className="player-card">
         <div className={'player-avatar ' + (ghostMode ? 'ghost-avatar' : '')}>
