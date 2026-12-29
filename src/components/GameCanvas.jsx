@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import {
-  BENCHES, BUILDINGS, COAST, FLOWER_BEDS, FOUNTAIN, getSpawnPoint,
-  isWalkable, PARK, PLAZA, ROADS, ROCKS, TREES, WATERFALL, WORLD
+  FOUNTAIN, getSpawnPoint, INTERIOR_BUILDINGS, isWalkable, WATERFALL, WORLD
 } from '../utils/mapData'
 import { decodeAvatar } from '../utils/avatar'
 
