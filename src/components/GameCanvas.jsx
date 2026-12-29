@@ -612,7 +612,7 @@ export default function GameCanvas({
         ctx.moveTo(23, -22)
         ctx.quadraticCurveTo(40, -43, 48, -36)
         ctx.stroke()
-      }else if (image && image.complete && image.naturalWidth > 0) {
+      } else if (image && image.complete && image.naturalWidth > 0) {
         ctx.save()
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
@@ -627,9 +627,9 @@ export default function GameCanvas({
       } else {
         const gradient = ctx.createRadialGradient(-6, -7, 2, 0, 0, 18)
         gradient.addColorStop(0, admin ? '#ead7a5' : '#bcc3c1')
-        gradient.addColorStop(1, admin ? '#9e7a3f' : '#727d7d')
+        gradient.addColorStop(1, admin ? '#367d8a' : '#727d7d')
         ctx.fillStyle = gradient
-        ctx.strokeStyle = admin ? '#e5c47d' : '#485452'
+        ctx.strokeStyle = admin ? '#78dce7' : '#485452'
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
@@ -732,17 +732,12 @@ export default function GameCanvas({
           ctx.font = 'bold 12px sans-serif'
           ctx.textAlign = 'left'
           ctx.textBaseline = 'middle'
-          ctx.fillText('♛', -width / 2 + 8, labelY + 1)
+          ctx.fillText('✦', -width / 2 + 8, labelY + 1)
         }
         ctx.fillStyle = admin ? '#baf4f8' : '#f3f4ec'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(label, admin ? 4 : 0, labelY + 1, width - (admin ? 27 : 12))
-      } else {
-        ctx.fillStyle = '#d8b4fe'
-        ctx.font = 'bold 11px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText('?', 0, -34)
       }
 
       if (bubble) {
@@ -752,15 +747,15 @@ export default function GameCanvas({
         const text = bubble.length > 48 ? bubble.slice(0, 45) + '…' : bubble
         const width = Math.min(210, ctx.measureText(text).width + 22)
         const bubbleY = emoteActive ? -91 : -77
-        ctx.fillStyle = ghost ? 'rgba(48,18,78,.97)' : admin ? 'rgba(50,39,20,.97)' : '#fffdf7'
+        ctx.fillStyle = ghost ? 'rgba(42,25,68,.97)' : admin ? 'rgba(13,49,60,.97)' : '#fffdf7'
         rounded(ctx, -width / 2, bubbleY - 12, width, 24, 8)
         ctx.fill()
         if (ghost || admin) {
-          ctx.strokeStyle = ghost ? '#a855f7' : '#e8c982'
+          ctx.strokeStyle = ghost ? '#b89bff' : '#7ddbe7'
           ctx.lineWidth = 1
           ctx.stroke()
         }
-        ctx.fillStyle = ghost ? '#e9d5ff' : admin ? '#f5dfa8' : '#344238'
+        ctx.fillStyle = ghost ? '#e9d5ff' : admin ? '#c4f4f7' : '#344238'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(text, 0, bubbleY, width - 12)
@@ -896,7 +891,7 @@ export default function GameCanvas({
         fling.vx *= Math.pow(.988, dt * 60)
         fling.vy *= Math.pow(.988, dt * 60)
         if (Math.random() < .65) {
-          addParticle(position.x + (Math.random() - .5) * 22, position.y - 5, '#e8d6a8', .55, 2 + Math.random() * 3, (Math.random() - .5) * 35, -22)
+          addParticle(position.x + (Math.random() - .5) * 22, position.y - 5, '#8bdce7', .55, 2 + Math.random() * 3, (Math.random() - .5) * 35, -22)
         }
         if (fling.age > 3.2 || Math.abs(fling.vx) + Math.abs(fling.vy) < 65) {
           flingRef.current = null
@@ -1078,10 +1073,10 @@ export default function GameCanvas({
 
   return (
     <>
-      <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout central garden and waterfall" />
+      <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout residential city and park" />
       {minimapVisible && (
         <div className="minimap-wrap">
-          <div className="minimap-title">GARDEN MAP</div>
+          <div className="minimap-title">DISTRICT MAP</div>
           <canvas ref={miniRef} className="minimap-canvas" />
         </div>
       )}
