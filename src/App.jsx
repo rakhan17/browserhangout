@@ -52,7 +52,7 @@ export default function App() {
   const originalName = useRef(savedName)
   const originalNameInput = useRef(savedName)
   const originalAvatar = useRef(savedAvatar)
-  const localPosition = useRef({ x: 1300, y: 1320 })
+  const localPosition = useRef({ x: 1300, y: 1400 })
   const chatEndRef = useRef(null)
   const chatInputRef = useRef(null)
   const avatarInputRef = useRef(null)
@@ -113,6 +113,7 @@ export default function App() {
     setPlayers([])
     setMessages([])
     setLocalChat(null)
+    localPosition.current = { x: 1300, y: 1400 }
     setName(originalNameInput.current)
     setSafeMode(false)
     setGhostMode(false)
