@@ -372,7 +372,7 @@ export default function GameCanvas({
       const scale = clamp(Number(peer.scale) || 1, 0.08, 8)
       const image = (!ghost && !privateProfile) ? avatarRef.current.get(id) : null
       const emoteActive = peer.emote && peer.emoteUntil > Date.now()
-      const bubble = peer.chatText && peer.chatExpiresAt > Date.now() ? peer.chatText : ''
+      const bubbleStack = (peer.chatBubbles || (peer.chatText ? [{ text: peer.chatText, at: peer.chatExpiresAt - 5000, expiresAt: peer.chatExpiresAt }] : [])).filter(item => item.expiresAt > Date.now()).slice(-3)
 
       ctx.save()
       ctx.translate(x, y)
@@ -391,13 +391,13 @@ export default function GameCanvas({
         ctx.scale(peer.facing < 0 ? -1 : 1, 1)
         const sprite = ghostSpriteRef.current
         ctx.save()
-        ctx.shadowColor = 'rgba(125,82,190,.55)'
+        ctx.shadowColor = 'rgba(255,255,255,.18)'
         ctx.shadowBlur = 13
         if (sprite?.complete && sprite.naturalWidth > 0) {
           ctx.drawImage(sprite, -31, -35, 62, 70)
         } else {
-          ctx.fillStyle = '#e9e3f0'
-          ctx.strokeStyle = '#796b8d'
+          ctx.fillStyle = '#ffffff'
+          ctx.strokeStyle = '#e8edf0'
           ctx.lineWidth = 2
           ctx.beginPath()
           ctx.moveTo(-15, -7)
@@ -408,24 +408,24 @@ export default function GameCanvas({
           ctx.closePath()
           ctx.fill()
           ctx.stroke()
-          ctx.fillStyle = '#21192f'
+          ctx.fillStyle = '#ffffff'
           ctx.beginPath()
           ctx.arc(0, -17, 17, Math.PI, 0)
           ctx.lineTo(14, -4)
           ctx.lineTo(-14, -4)
           ctx.closePath()
           ctx.fill()
-          ctx.fillStyle = '#fff'
+          ctx.fillStyle = '#aeb8c0'
           ctx.beginPath()
           ctx.ellipse(-6, -13, 2.5, 4, 0, 0, Math.PI * 2)
           ctx.ellipse(6, -13, 2.5, 4, 0, 0, Math.PI * 2)
           ctx.fill()
         }
         ctx.restore()
-        ctx.strokeStyle = 'rgba(166,132,220,.6)'
+        ctx.strokeStyle = 'rgba(255,255,255,.22)'
         ctx.lineWidth = 1.4
         ctx.beginPath()
-        ctx.ellipse(0, 8, 26 + Math.sin(elapsed * 3) * 2, 16, 0, 0, Math.PI * 2)
+        ctx.ellipse(0, 8, 24 + Math.sin(elapsed * 3) * 1.2, 13, 0, 0, Math.PI * 2)
         ctx.stroke()
       } else if (image && image.complete && image.naturalWidth > 0) {
         ctx.save()
@@ -457,36 +457,6 @@ export default function GameCanvas({
         ctx.fillText('?', 0, 1)
       }
 
-      if (admin) {
-        ctx.shadowColor = 'rgba(104,169,148,.34)'
-        ctx.shadowBlur = 13
-        ctx.strokeStyle = 'rgba(154,201,180,.7)'
-        ctx.lineWidth = 1.5
-        ctx.setLineDash([3, 5])
-        ctx.beginPath()
-        ctx.arc(0, 0, 21, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.setLineDash([])
-        ctx.shadowBlur = 0
-        // Floating identity seal: sage enamel, no crown or metallic yellow.
-        const markerY = -30 + Math.sin(elapsed * 2.1) * 1.4
-        ctx.fillStyle = '#e7efe2'
-        ctx.strokeStyle = '#52785c'
-        ctx.lineWidth = 1.2
-        ctx.beginPath()
-        ctx.moveTo(0, markerY - 7)
-        ctx.lineTo(8, markerY)
-        ctx.lineTo(0, markerY + 7)
-        ctx.lineTo(-8, markerY)
-        ctx.closePath()
-        ctx.fill()
-        ctx.stroke()
-        ctx.fillStyle = '#41664b'
-        ctx.font = '900 8px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText('A', 0, markerY)
-      }
       if (emoteActive) {
         const lift = Math.abs(Math.sin(elapsed * 8)) * 8
         ctx.font = '30px sans-serif'
@@ -563,25 +533,34 @@ export default function GameCanvas({
         ctx.fillText(label, admin ? 4 : 0, labelY + 1, width - (admin ? 27 : 12))
       }
 
-      if (bubble) {
-        const remaining = clamp((peer.chatExpiresAt - Date.now()) / 700, 0, 1)
-        ctx.globalAlpha = remaining
-        ctx.font = '600 12px sans-serif'
-        const text = bubble.length > 48 ? bubble.slice(0, 45) + '…' : bubble
-        const width = Math.min(210, ctx.measureText(text).width + 22)
-        const bubbleY = emoteActive ? -91 : -77
-        ctx.fillStyle = ghost ? 'rgba(42,25,68,.97)' : admin ? 'rgba(13,49,60,.97)' : '#fffdf7'
-        rounded(ctx, -width / 2, bubbleY - 12, width, 24, 8)
-        ctx.fill()
-        if (ghost || admin) {
-          ctx.strokeStyle = ghost ? '#b89bff' : '#9ac9ad'
-          ctx.lineWidth = 1
-          ctx.stroke()
-        }
-        ctx.fillStyle = ghost ? '#e9d5ff' : admin ? '#d9eadb' : '#344238'
+      if (bubbleStack.length) {
+        ctx.save()
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText(text, 0, bubbleY, width - 12)
+        bubbleStack.forEach((item, index) => {
+          const age = Math.max(0, Date.now() - item.at)
+          const progress = clamp(age / 190, 0, 1)
+          const rise = (1 - (1 - progress) ** 3) * 10
+          const fade = clamp((item.expiresAt - Date.now()) / 280, 0, 1)
+          const font = '600 12px Arial, sans-serif'
+          ctx.font = font
+          const clean = String(item.text || '').replace(/\s+/g, ' ').trim()
+          let text = clean
+          while (text.length > 1 && ctx.measureText(text).width > 174) text = text.slice(0, -2) + '…'
+          const width = Math.min(194, Math.max(54, ctx.measureText(text).width + 22))
+          const height = 28
+          const y = -76 - (bubbleStack.length - 1 - index) * 34 + rise
+          ctx.globalAlpha = fade
+          ctx.fillStyle = ghost ? '#ffffff' : '#ffffff'
+          ctx.strokeStyle = ghost ? 'rgba(80,90,100,.28)' : admin ? 'rgba(220,170,40,.72)' : 'rgba(24,24,24,.12)'
+          ctx.lineWidth = 1
+          rounded(ctx, -width / 2, y - height / 2, width, height, 9)
+          ctx.fill()
+          ctx.stroke()
+          ctx.fillStyle = '#171717'
+          ctx.fillText(text, 0, y, width - 14)
+        })
+        ctx.restore()
         ctx.globalAlpha = 1
       }
 
@@ -783,7 +762,16 @@ export default function GameCanvas({
 
       for (const peer of visiblePeers) {
         const angle = peer.fling ? Math.sin(elapsed * 18) * .38 : 0
+        const movingPeer = Math.hypot((peer.targetX ?? peer.x) - peer.x, (peer.targetY ?? peer.y) - peer.y) > 1.2
+        if (peer.isAdmin && !peer.ghostMode && !peer.safeMode && movingPeer && Math.random() < .36) {
+          addParticle(peer.x + (Math.random() - .5) * 10, peer.y + 9, '#e7b93f', .52, 2.1 + Math.random() * 1.6, (Math.random() - .5) * 8, -5)
+        }
         drawPlayer(peer, peer.id, peer.x, peer.y, angle)
+      }
+
+      if (local.isAdmin && !local.ghostMode && !local.safeMode && magnitude > 0 && now - lastGhostPuff > 42) {
+        addParticle(position.x + (Math.random() - .5) * 10, position.y + 10, '#e7b93f', .55, 2 + Math.random() * 1.5, (Math.random() - .5) * 8, -6)
+        lastGhostPuff = now
       }
 
       if (local.ghostMode && (magnitude > 0 || controlsRef.current.sprinting) && now - lastGhostPuff > 30) {
@@ -828,7 +816,7 @@ export default function GameCanvas({
       }
       ctx.restore()
 
-      drawMini(camera)
+      // Minimap is intentionally removed from the HUD; the city remains fully explorable.
 
       const moving = joined && (magnitude > 0 || Boolean(flingRef.current) || Boolean(currentPlayer.grabTarget))
       const stamp = performance.now()
