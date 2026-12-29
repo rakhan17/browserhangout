@@ -301,7 +301,6 @@ export function connectRoom({
       local.jailedBy = ''
       local.grabbedBy = ''
       local.grabTarget = null
-      local.jailed = false
       stateAction.send(snapshot())
     }
     emit()
