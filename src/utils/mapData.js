@@ -94,10 +94,37 @@ export function getSpawnPoint() {
   return p(190, 735)
 }
 
+const LAND_POLYGON = [
+  [30, 25], [432, 26], [480, 35], [492, 102], [483, 312],
+  [485, 443], [492, 520], [480, 652], [482, 722], [447, 779],
+  [37, 770], [27, 693], [25, 570], [31, 502], [21, 445],
+  [33, 374], [24, 305], [30, 194], [30, 116]
+]
+
+function pointInLand(px, py) {
+  let inside = false
+  for (let i = 0, j = LAND_POLYGON.length - 1; i < LAND_POLYGON.length; j = i++) {
+    const [xi, yi] = LAND_POLYGON[i]
+    const [xj, yj] = LAND_POLYGON[j]
+    const crosses = ((yi > py) !== (yj > py)) &&
+      (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi)
+    if (crosses) inside = !inside
+  }
+  return inside
+}
+
 export function isWalkable(x, y, radius = 16) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false
   if (x < COAST.left + radius || y < COAST.top + radius ||
       x > COAST.right - radius || y > COAST.bottom - radius) return false
+
+  const mapX = x / SCALE
+  const mapY = y / SCALE
+  const inset = radius / SCALE * .7
+  if (![
+    [mapX, mapY], [mapX - inset, mapY], [mapX + inset, mapY],
+    [mapX, mapY - inset], [mapX, mapY + inset]
+  ].every(([px, py]) => pointInLand(px, py))) return false
 
   for (const house of HOUSES) {
     const inside = x + radius > house.x && x - radius < house.x + house.width &&
