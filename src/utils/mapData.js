@@ -1,5 +1,5 @@
 export const WORLD = Object.freeze({ width: 3200, height: 4600 })
-export const PARK = Object.freeze({ x: 1540, y: 3650, width: 1180, height: 780 })
+export const PARK = Object.freeze({ x: 1540, y: 3650, width: 1180, height: 700 })
 export const PLAZA = Object.freeze({ x: 1540, y: 3650, rx: 330, ry: 240 })
 export const FOUNTAIN = Object.freeze({ x: 1540, y: 3650, r: 58 })
 export const WATERFALL = Object.freeze({ x: 1540, y: 3370, w: 360, h: 180 })
@@ -50,10 +50,13 @@ const treeCandidates = [
   ...Array.from({ length: 18 }, (_, i) => ({ x: 2410 + (i % 3) * 125, y: 330 + Math.floor(i / 3) * 680, r: 20 + (i % 4) * 3 })),
   ...Array.from({ length: 22 }, (_, i) => ({ x: 1010 + (i % 6) * 108, y: 3500 + Math.floor(i / 6) * 165, r: 22 + (i % 3) * 4 }))
 ]
-export const TREES = treeCandidates.filter(tree => !ROADS.some(road =>
+export const TREES = treeCandidates.filter(tree => {
+  const inPlaza = Math.abs(tree.x - PLAZA.x) < PLAZA.rx + tree.r + 28 && Math.abs(tree.y - PLAZA.y) < PLAZA.ry + tree.r + 28
+  return !inPlaza && !ROADS.some(road =>
   tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
   tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
-))
+  )
+})
 
 export const BENCHES = [
   { x: 1300, y: 3490, a: 0 }, { x: 1780, y: 3490, a: 0 },
