@@ -156,7 +156,11 @@ export default function App() {
       text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode && !safeMode,
       ghostMode: localPlayer.ghostMode, safeMode
     })
-    setLocalChat(old => [...(Array.isArray(old) ? old : []), { id: crypto.randomUUID(), text, at, expiresAt: at + 5000 }].filter(item => item.expiresAt > at).slice(-3))
+    setLocalChat(old => {
+      const active = (Array.isArray(old) ? old : []).filter(item => item.expiresAt > at)
+      const shifted = active.map(item => ({ ...item, shiftFrom: 41, shiftAt: at }))
+      return [...shifted, { id: crypto.randomUUID(), text, at, expiresAt: at + 5000, shiftFrom: 0, shiftAt: at }].slice(-3)
+    })
     network.current.sendMessage(text)
     setChatInput('')
     closeChat()
