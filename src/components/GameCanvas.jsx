@@ -178,6 +178,7 @@ export default function GameCanvas({
   const camRef = useRef({ x: 0, y: 0 })
   const keysRef = useRef(new Set())
   const remoteRef = useRef(new Map())
+  const bubbleHistoryRef = useRef(new Map())
   const avatarRef = useRef(new Map())
   const avatarSrcRef = useRef(new Map())
   const playerRef = useRef(player)
@@ -189,20 +190,11 @@ export default function GameCanvas({
   const flingSourceRef = useRef(undefined)
   const flingRef = useRef(null)
   const facingRef = useRef(1)
-  const ghostSpriteRef = useRef(null)
   const lastNetworkPositionRef = useRef('')
 
   playerRef.current = player
   chatRef.current = localChat
   controlsRef.current = { moveVector, sprinting, minimapVisible }
-
-  useEffect(() => {
-    const sprite = new Image()
-    sprite.onload = () => { ghostSpriteRef.current = sprite }
-    sprite.src = '/reaper.svg'
-    return () => { ghostSpriteRef.current = null }
-  }, [])
-
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -302,15 +294,29 @@ export default function GameCanvas({
 
   useEffect(() => {
     const map = remoteRef.current
+    const history = bubbleHistoryRef.current
     const active = new Set()
+    const now = Date.now()
     for (const peer of players) {
       if (!peer?.id) continue
       active.add(peer.id)
       const old = map.get(peer.id)
+      const cached = history.get(peer.id) || []
+      const incoming = Array.isArray(peer.chatBubbles)
+        ? peer.chatBubbles
+        : (peer.chatText && peer.chatExpiresAt > now
+          ? [{ id: peer.id + ':' + peer.chatExpiresAt, text: peer.chatText, at: peer.chatExpiresAt - 5000, expiresAt: peer.chatExpiresAt }]
+          : [])
+      const merged = new Map()
+      for (const item of [...cached, ...incoming]) {
+        if (item?.expiresAt > now && item.text) merged.set(item.id || (peer.id + ':' + item.at), item)
+      }
+      const bubbles = [...merged.values()].slice(-3)
+      history.set(peer.id, bubbles)
       if (old) {
         const renderX = old.x
         const renderY = old.y
-        Object.assign(old, peer)
+        Object.assign(old, peer, { chatBubbles: bubbles })
         old.x = renderX
         old.y = renderY
         old.targetX = Number.isFinite(peer.targetX) ? peer.targetX : peer.x
@@ -318,6 +324,7 @@ export default function GameCanvas({
       } else {
         map.set(peer.id, {
           ...peer,
+          chatBubbles: bubbles,
           x: Number.isFinite(peer.targetX) ? peer.targetX : peer.x,
           y: Number.isFinite(peer.targetY) ? peer.targetY : peer.y,
           targetX: Number.isFinite(peer.targetX) ? peer.targetX : peer.x,
@@ -326,7 +333,10 @@ export default function GameCanvas({
       }
     }
     for (const id of map.keys()) {
-      if (!active.has(id)) map.delete(id)
+      if (!active.has(id)) {
+        map.delete(id)
+        history.delete(id)
+      }
     }
   }, [players])
 
@@ -386,47 +396,34 @@ export default function GameCanvas({
       ctx.fill()
 
       if (ghost) {
-        // The supplied reaper character is rendered as a sprite; its complete
-        // silhouette is mirrored when the player changes horizontal direction.
-        ctx.scale(peer.facing < 0 ? -1 : 1, 1)
-        const sprite = ghostSpriteRef.current
+        // A clean white ghost silhouette: no scythe, dark robe, or purple body accents.
         ctx.save()
-        ctx.shadowColor = 'rgba(255,255,255,.18)'
-        ctx.shadowBlur = 13
-        if (sprite?.complete && sprite.naturalWidth > 0) {
-          ctx.drawImage(sprite, -31, -35, 62, 70)
-        } else {
-          ctx.fillStyle = '#ffffff'
-          ctx.strokeStyle = '#e8edf0'
-          ctx.lineWidth = 2
-          ctx.beginPath()
-          ctx.moveTo(-15, -7)
-          ctx.quadraticCurveTo(-23, 10, -18, 25)
-          ctx.quadraticCurveTo(-10, 32, 0, 25)
-          ctx.quadraticCurveTo(11, 32, 18, 23)
-          ctx.quadraticCurveTo(22, 8, 13, -8)
-          ctx.closePath()
-          ctx.fill()
-          ctx.stroke()
-          ctx.fillStyle = '#ffffff'
-          ctx.beginPath()
-          ctx.arc(0, -17, 17, Math.PI, 0)
-          ctx.lineTo(14, -4)
-          ctx.lineTo(-14, -4)
-          ctx.closePath()
-          ctx.fill()
-          ctx.fillStyle = '#aeb8c0'
-          ctx.beginPath()
-          ctx.ellipse(-6, -13, 2.5, 4, 0, 0, Math.PI * 2)
-          ctx.ellipse(6, -13, 2.5, 4, 0, 0, Math.PI * 2)
-          ctx.fill()
-        }
-        ctx.restore()
-        ctx.strokeStyle = 'rgba(255,255,255,.22)'
-        ctx.lineWidth = 1.4
+        ctx.scale(peer.facing < 0 ? -1 : 1, 1)
+        ctx.shadowColor = 'rgba(255,255,255,.28)'
+        ctx.shadowBlur = 12
+        ctx.fillStyle = '#ffffff'
+        ctx.strokeStyle = 'rgba(225,230,235,.95)'
+        ctx.lineWidth = 1.6
         ctx.beginPath()
-        ctx.ellipse(0, 8, 24 + Math.sin(elapsed * 3) * 1.2, 13, 0, 0, Math.PI * 2)
+        ctx.moveTo(-18, 5)
+        ctx.quadraticCurveTo(-23, -4, -18, -17)
+        ctx.quadraticCurveTo(-13, -30, 0, -29)
+        ctx.quadraticCurveTo(14, -29, 19, -16)
+        ctx.quadraticCurveTo(23, -4, 18, 6)
+        ctx.lineTo(18, 22)
+        ctx.quadraticCurveTo(11, 16, 5, 23)
+        ctx.quadraticCurveTo(0, 28, -6, 22)
+        ctx.quadraticCurveTo(-12, 16, -18, 23)
+        ctx.closePath()
+        ctx.fill()
         ctx.stroke()
+        ctx.shadowBlur = 0
+        ctx.fillStyle = '#333333'
+        ctx.beginPath()
+        ctx.ellipse(-6, -10, 2.3, 4, 0, 0, Math.PI * 2)
+        ctx.ellipse(6, -10, 2.3, 4, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
       } else if (image && image.complete && image.naturalWidth > 0) {
         ctx.save()
         ctx.beginPath()
@@ -464,46 +461,82 @@ export default function GameCanvas({
         ctx.fillText(peer.emote, 0, -54 - lift)
       }
 
-      if (peer.jailed) {
-        // Containment prism: a cool geometric cage instead of rusty bars.
+      if (peer.grabbedBy) {
+        // Tight orbit bands read as a restraint effect without covering the avatar.
         ctx.save()
-        ctx.strokeStyle = 'rgba(118,135,132,.9)'
-        ctx.fillStyle = 'rgba(84,100,96,.16)'
-        ctx.lineWidth = 1.7
-        ctx.shadowColor = 'rgba(82,100,93,.28)'
-        ctx.shadowBlur = 12
+        ctx.rotate(elapsed * 1.6)
+        ctx.strokeStyle = 'rgba(255,255,255,.88)'
+        ctx.lineWidth = 2
+        ctx.setLineDash([5, 5])
         ctx.beginPath()
-        ctx.moveTo(0, -29); ctx.lineTo(24, -15); ctx.lineTo(24, 15)
-        ctx.lineTo(0, 29); ctx.lineTo(-24, 15); ctx.lineTo(-24, -15)
-        ctx.closePath()
-        ctx.fill(); ctx.stroke()
+        ctx.ellipse(0, 1, 27, 17, 0, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.rotate(-elapsed * 3.2)
+        ctx.strokeStyle = 'rgba(30,30,30,.48)'
+        ctx.lineWidth = 1.5
+        ctx.setLineDash([3, 6])
+        ctx.beginPath()
+        ctx.ellipse(0, 1, 22, 12, 0, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.restore()
+      }
+
+      if (peer.jailed && !peer.grabbedBy) {
+        // Compact steel cell with straight bars and a crisp silhouette.
+        ctx.save()
+        ctx.fillStyle = 'rgba(25,25,25,.12)'
+        ctx.strokeStyle = 'rgba(255,255,255,.92)'
+        ctx.lineWidth = 1.8
+        ctx.shadowColor = 'rgba(0,0,0,.22)'
+        ctx.shadowBlur = 9
+        ctx.beginPath()
+        ctx.roundRect(-28, -34, 56, 68, 9)
+        ctx.fill()
+        ctx.stroke()
         ctx.shadowBlur = 0
-        for (let offset = -12; offset <= 12; offset += 12) {
+        ctx.strokeStyle = 'rgba(255,255,255,.76)'
+        ctx.lineWidth = 1.25
+        for (const offset of [-14, 0, 14]) {
           ctx.beginPath()
-          ctx.moveTo(offset, -20); ctx.lineTo(offset, 20)
+          ctx.moveTo(offset, -29)
+          ctx.lineTo(offset, 29)
           ctx.stroke()
         }
+        ctx.beginPath()
+        ctx.moveTo(-24, -17); ctx.lineTo(24, -17)
+        ctx.moveTo(-24, 17); ctx.lineTo(24, 17)
+        ctx.stroke()
         ctx.restore()
       }
 
       if ((peer.frozenUntil || 0) > Date.now()) {
+        // Frost ring and fine ice facets keep the effect readable without a box.
         ctx.save()
-        ctx.fillStyle = 'rgba(113,190,224,.26)'
-        ctx.strokeStyle = 'rgba(195,237,255,.9)'
+        const pulse = 1 + Math.sin(elapsed * 4) * .035
+        ctx.scale(pulse, pulse)
+        ctx.strokeStyle = 'rgba(220,246,255,.94)'
+        ctx.fillStyle = 'rgba(206,238,248,.12)'
         ctx.lineWidth = 2
-        ctx.shadowColor = 'rgba(113,211,244,.7)'
+        ctx.shadowColor = 'rgba(180,231,248,.65)'
         ctx.shadowBlur = 12
         ctx.beginPath()
-        ctx.roundRect(-23, -25, 46, 50, 8)
-        ctx.fill(); ctx.stroke()
-        ctx.shadowBlur = 0
-        ctx.strokeStyle = 'rgba(239,251,255,.75)'
-        ctx.lineWidth = 1
-        ctx.beginPath()
-        ctx.moveTo(-16, -9); ctx.lineTo(-5, -17); ctx.lineTo(4, -8)
-        ctx.lineTo(15, -17); ctx.moveTo(-12, 12); ctx.lineTo(-3, 4)
-        ctx.lineTo(8, 13); ctx.lineTo(15, 5)
+        ctx.ellipse(0, 1, 29, 24, 0, 0, Math.PI * 2)
+        ctx.fill()
         ctx.stroke()
+        ctx.shadowBlur = 0
+        ctx.lineWidth = 1.6
+        for (let i = 0; i < 6; i++) {
+          const angle = elapsed * .18 + i * Math.PI / 3
+          const x1 = Math.cos(angle) * 20
+          const y1 = Math.sin(angle) * 17
+          const x2 = Math.cos(angle) * 30
+          const y2 = Math.sin(angle) * 25
+          ctx.beginPath()
+          ctx.moveTo(x1, y1)
+          ctx.lineTo(x2, y2)
+          ctx.stroke()
+        }
         ctx.restore()
       }
 
@@ -512,53 +545,59 @@ export default function GameCanvas({
         const displayName = String(peer.name || 'Guest').replace(/\s+/g, ' ').slice(0, 28)
         const label = displayName + (privateProfile || !peer.region ? '' : '  ' + flag(peer.region))
         ctx.font = '700 11px sans-serif'
-        const width = Math.min(220, ctx.measureText(label).width + (admin ? 34 : 22))
+        const width = Math.min(220, ctx.measureText(label).width + 22)
         const labelY = -47
-        ctx.fillStyle = admin ? 'rgba(14,43,53,.97)' : 'rgba(19,29,42,.94)'
+        ctx.fillStyle = 'rgba(19,29,42,.94)'
         rounded(ctx, -width / 2, labelY - 10, width, 21, 8)
         ctx.fill()
-        if (admin) {
-          ctx.strokeStyle = 'rgba(154,201,180,.72)'
-          ctx.lineWidth = 1
-          ctx.stroke()
-          ctx.fillStyle = '#c4e1cf'
-          ctx.font = 'bold 12px sans-serif'
-          ctx.textAlign = 'left'
-          ctx.textBaseline = 'middle'
-          ctx.fillText('✦', -width / 2 + 8, labelY + 1)
-        }
-        ctx.fillStyle = admin ? '#d4e8d8' : '#f3f4ec'
+        ctx.fillStyle = '#f3f4ec'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText(label, admin ? 4 : 0, labelY + 1, width - (admin ? 27 : 12))
+        ctx.fillText(label, 0, labelY + 1, width - 12)
       }
 
       if (bubbleStack.length) {
         ctx.save()
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
+        const now = Date.now()
         bubbleStack.forEach((item, index) => {
-          const age = Math.max(0, Date.now() - item.at)
-          const progress = clamp(age / 190, 0, 1)
-          const rise = (1 - (1 - progress) ** 3) * 10
-          const fade = clamp((item.expiresAt - Date.now()) / 280, 0, 1)
-          const font = '600 12px Arial, sans-serif'
-          ctx.font = font
+          const age = Math.max(0, now - item.at)
+          const entry = clamp(age / 280, 0, 1)
+          const rise = (1 - (1 - entry) ** 3) * 15
+          const fade = clamp((item.expiresAt - now) / 360, 0, 1)
+          ctx.font = '700 12px Arial, sans-serif'
           const clean = String(item.text || '').replace(/\s+/g, ' ').trim()
           let text = clean
-          while (text.length > 1 && ctx.measureText(text).width > 174) text = text.slice(0, -2) + '…'
-          const width = Math.min(194, Math.max(54, ctx.measureText(text).width + 22))
-          const height = 28
-          const y = -76 - (bubbleStack.length - 1 - index) * 34 + rise
+          while (text.length > 1 && ctx.measureText(text).width > 196) {
+            text = text.slice(0, -1).trimEnd()
+            if (ctx.measureText(text + '…').width <= 196) text += '…'
+          }
+          if (text !== clean && !text.endsWith('…')) text = text.slice(0, -1) + '…'
+          const width = Math.min(224, Math.max(64, ctx.measureText(text).width + 26))
+          const height = 34
+          const y = -82 - (bubbleStack.length - 1 - index) * 41 + rise
           ctx.globalAlpha = fade
-          ctx.fillStyle = ghost ? '#ffffff' : '#ffffff'
-          ctx.strokeStyle = ghost ? 'rgba(80,90,100,.28)' : admin ? 'rgba(220,170,40,.72)' : 'rgba(24,24,24,.12)'
+          ctx.shadowColor = 'rgba(0,0,0,.18)'
+          ctx.shadowBlur = 8
+          ctx.shadowOffsetY = 2
+          ctx.fillStyle = '#ffffff'
+          ctx.strokeStyle = 'rgba(24,24,24,.15)'
           ctx.lineWidth = 1
-          rounded(ctx, -width / 2, y - height / 2, width, height, 9)
+          rounded(ctx, -width / 2, y - height / 2, width, height, 12)
+          ctx.fill()
+          ctx.stroke()
+          ctx.shadowBlur = 0
+          ctx.shadowOffsetY = 0
+          ctx.beginPath()
+          ctx.moveTo(-5, y + height / 2 - 1)
+          ctx.lineTo(0, y + height / 2 + 5)
+          ctx.lineTo(5, y + height / 2 - 1)
+          ctx.closePath()
           ctx.fill()
           ctx.stroke()
           ctx.fillStyle = '#171717'
-          ctx.fillText(text, 0, y, width - 14)
+          ctx.fillText(text, 0, y, width - 18)
         })
         ctx.restore()
         ctx.globalAlpha = 1
@@ -747,13 +786,17 @@ export default function GameCanvas({
         if (occupied) drawInterior(ctx, house)
       }
 
+      const localBubbles = (Array.isArray(chatRef.current) ? chatRef.current : [])
+        .filter(item => item?.expiresAt > Date.now()).slice(-3)
+      const latestLocalBubble = localBubbles[localBubbles.length - 1]
       const local = {
         ...currentPlayer,
         facing: facingRef.current,
         x: position.x,
         y: position.y,
-        chatText: chatRef.current?.expiresAt > Date.now() ? chatRef.current.text : '',
-        chatExpiresAt: chatRef.current?.expiresAt || 0
+        chatBubbles: localBubbles,
+        chatText: latestLocalBubble?.text || '',
+        chatExpiresAt: latestLocalBubble?.expiresAt || 0
       }
       const visiblePeers = [...remoteRef.current.values()]
         .filter((peer) => peer.x > cameraX - 100 && peer.x < cameraX + width + 100 &&
@@ -894,12 +937,6 @@ export default function GameCanvas({
   return (
     <>
       <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout residential city and park" />
-      {minimapVisible && (
-        <div className="minimap-wrap">
-          <div className="minimap-title">DISTRICT MAP</div>
-          <canvas ref={miniRef} className="minimap-canvas" />
-        </div>
-      )}
     </>
   )
 }
