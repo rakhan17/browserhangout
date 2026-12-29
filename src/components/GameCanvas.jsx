@@ -140,8 +140,8 @@ function buildMap() {
       ctx.restore()
     }
     label('RESIDENTIAL QUARTER', 1120, 2300, -.015)
-    label('CENTRAL BOULEVARD', 2780, 2850, -.018)
-    label('COMMUNITY PARK', 1460, 5520, 0)
+    label('CENTRAL BOULEVARD', 2420, 2850, -.018)
+    label('COMMUNITY PARK', 1315, 4680, 0)
   }
 
   paintFallback()
