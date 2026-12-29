@@ -359,6 +359,7 @@ export default function GameCanvas({
   const teleportRef = useRef(0)
   const flingSourceRef = useRef(undefined)
   const flingRef = useRef(null)
+  const facingRef = useRef(1)
 
   playerRef.current = player
   chatRef.current = localChat
@@ -769,36 +770,22 @@ export default function GameCanvas({
       ctx.restore()
     }
 
-    const drawWaterEffects = (width, height, cx, cy) => {
-      // Animated white foam traces the shoreline while the static island stays cached.
+    const drawWaterEffects = (_width, _height, cx, cy) => {
       ctx.save()
       ctx.translate(-cx, -cy)
-      ctx.strokeStyle = 'rgba(239,250,233,.52)'
-      ctx.lineWidth = 3
-      ctx.setLineDash([18, 27])
-      ctx.lineDashOffset = -elapsed * 18
-      rounded(ctx, 84, 84, WORLD.width - 168, WORLD.height - 168, 164)
-      ctx.stroke()
-      ctx.setLineDash([])
-
-      ctx.fillStyle = 'rgba(224,251,243,.54)'
-      for (let i = 0; i < 18; i++) {
-        const x = WATERFALL.x - 155 + i * 18
-        const y = WATERFALL.y - 46 + ((elapsed * 130 + i * 19) % 94)
-        ctx.fillRect(x, y, 2 + (i % 2), 12 + (i % 3) * 3)
-      }
-      ctx.strokeStyle = 'rgba(235,255,246,.65)'
+      // Soft moving highlights on the park pond and fountain basin.
+      ctx.strokeStyle = 'rgba(235,255,249,.62)'
       ctx.lineWidth = 2
       for (let i = 0; i < 5; i++) {
-        const radius = 24 + ((elapsed * 24 + i * 27) % 84)
-        ctx.globalAlpha = 1 - (radius - 24) / 84
+        const radius = 22 + ((elapsed * 24 + i * 31) % 96)
+        ctx.globalAlpha = 1 - (radius - 22) / 96
         ctx.beginPath()
-        ctx.ellipse(WATERFALL.x, WATERFALL.y + 107, radius * 1.55, radius * .55, 0, 0, Math.PI * 2)
+        ctx.ellipse(WATERFALL.x, WATERFALL.y + 125, radius * 1.7, radius * .48, 0, 0, Math.PI * 2)
         ctx.stroke()
       }
       for (let i = 0; i < 4; i++) {
-        const radius = 17 + ((elapsed * 22 + i * 31) % 63)
-        ctx.globalAlpha = 1 - (radius - 17) / 63
+        const radius = 13 + ((elapsed * 21 + i * 27) % 68)
+        ctx.globalAlpha = 1 - (radius - 13) / 68
         ctx.beginPath()
         ctx.arc(FOUNTAIN.x, FOUNTAIN.y, radius, 0, Math.PI * 2)
         ctx.stroke()
@@ -810,7 +797,7 @@ export default function GameCanvas({
     const drawMini = (cam) => {
       if (!controlsRef.current.minimapVisible) return
       const mini = miniRef.current
-      if (!mini) return
+      if (!mini || !mapRef.current) return
       const miniCtx = mini.getContext('2d')
       if (!miniCtx) return
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -822,34 +809,24 @@ export default function GameCanvas({
       }
       miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
       miniCtx.clearRect(0, 0, width, height)
-      miniCtx.fillStyle = '#34778a'
-      miniCtx.fillRect(0, 0, width, height)
-      miniCtx.fillStyle = '#8da979'
-      rounded(miniCtx, 4, 4, width - 8, height - 8, 11)
-      miniCtx.fill()
-      miniCtx.fillStyle = '#d7d2bf'
-      miniCtx.beginPath()
-      miniCtx.ellipse(width / 2, height / 2 + 3, width * .23, height * .25, 0, 0, Math.PI * 2)
-      miniCtx.fill()
-      miniCtx.fillStyle = '#4e8e99'
-      miniCtx.beginPath()
-      miniCtx.ellipse(width / 2, height * .31, width * .09, height * .065, 0, 0, Math.PI * 2)
-      miniCtx.fill()
+      miniCtx.drawImage(mapRef.current, 0, 0, WORLD.width, WORLD.height, 0, 0, width, height)
       const sx = width / WORLD.width
       const sy = height / WORLD.height
-      miniCtx.fillStyle = '#fff'
+      miniCtx.fillStyle = '#f4fbff'
       miniCtx.beginPath()
-      miniCtx.arc(posRef.current.x * sx, posRef.current.y * sy, 3, 0, Math.PI * 2)
+      miniCtx.arc(posRef.current.x * sx, posRef.current.y * sy, 3.2, 0, Math.PI * 2)
       miniCtx.fill()
-      miniCtx.fillStyle = '#e7a18e'
+      miniCtx.fillStyle = '#ff8f82'
       for (const peer of remoteRef.current.values()) {
         miniCtx.beginPath()
-        miniCtx.arc(peer.x * sx, peer.y * sy, 2.5, 0, Math.PI * 2)
+        miniCtx.arc(peer.x * sx, peer.y * sy, 2.7, 0, Math.PI * 2)
         miniCtx.fill()
       }
-      miniCtx.strokeStyle = 'rgba(255,255,255,.72)'
+      miniCtx.strokeStyle = 'rgba(255,255,255,.85)'
       miniCtx.lineWidth = 1
-      miniCtx.strokeRect(cam.x * sx, cam.y * sy, Math.min(width, canvas.clientWidth) * sx, Math.min(height, canvas.clientHeight) * sy)
+      miniCtx.strokeRect(cam.x * sx, cam.y * sy,
+        Math.min(width, canvas.clientWidth) * sx,
+        Math.min(height, canvas.clientHeight) * sy)
     }
 
     const draw = (now) => {
@@ -927,7 +904,7 @@ export default function GameCanvas({
         }
       }
 
-      if (magnitude > .04) currentPlayer.facing = dx >= 0 ? 1 : -1
+      if (Math.abs(dx) > .04) facingRef.current = dx >= 0 ? 1 : -1
       const camera = camRef.current
       const targetX = clamp(position.x - width / 2, 0, Math.max(0, WORLD.width - width))
       const targetY = clamp(position.y - height / 2, 0, Math.max(0, WORLD.height - height))
@@ -966,7 +943,7 @@ export default function GameCanvas({
 
       const local = {
         ...currentPlayer,
-        facing: currentPlayer.facing || 1,
+        facing: facingRef.current,
         x: position.x,
         y: position.y,
         chatText: chatRef.current?.expiresAt > Date.now() ? chatRef.current.text : '',
