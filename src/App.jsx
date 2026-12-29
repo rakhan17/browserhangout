@@ -175,7 +175,7 @@ export default function App() {
       id: crypto.randomUUID(), peerId: localPlayer.id,
       name: localPlayer.ghostMode ? '?' : localPlayer.name,
       region: localPlayer.ghostMode || safeMode ? '' : localPlayer.region,
-      text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode,
+      text, at, isAdmin: localPlayer.isAdmin && !localPlayer.ghostMode && !safeMode,
       ghostMode: localPlayer.ghostMode, safeMode
     })
     setLocalChat({ text, expiresAt: at + 6000 })
