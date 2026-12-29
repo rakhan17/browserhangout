@@ -77,12 +77,7 @@ export const BENCHES = [
   { x: 125 * SCALE, y: 704 * SCALE, a: Math.PI },
   { x: 256 * SCALE, y: 704 * SCALE, a: Math.PI }
 ]
-export const ROCKS = [
-  { x: 96 * SCALE, y: 604 * SCALE, r: 6 * SCALE },
-  { x: 284 * SCALE, y: 604 * SCALE, r: 6 * SCALE },
-  { x: 95 * SCALE, y: 732 * SCALE, r: 6 * SCALE },
-  { x: 285 * SCALE, y: 732 * SCALE, r: 6 * SCALE }
-]
+export const ROCKS = []
 export const FLOWER_BEDS = [
   { x: 110 * SCALE, y: 615 * SCALE, r: 12 * SCALE },
   { x: 270 * SCALE, y: 615 * SCALE, r: 12 * SCALE },
