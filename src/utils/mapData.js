@@ -52,10 +52,15 @@ const treeCandidates = [
 ]
 export const TREES = treeCandidates.filter(tree => {
   const inPlaza = Math.abs(tree.x - PLAZA.x) < PLAZA.rx + tree.r + 28 && Math.abs(tree.y - PLAZA.y) < PLAZA.ry + tree.r + 28
-  return !inPlaza && !ROADS.some(road =>
-  tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
-  tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
+  const inBuilding = BUILDINGS.some(house =>
+    tree.x + tree.r > house.x - 8 && tree.x - tree.r < house.x + house.width + 8 &&
+    tree.y + tree.r > house.y - 8 && tree.y - tree.r < house.y + house.height + 8
   )
+  const onRoad = ROADS.some(road =>
+    tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
+    tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
+  )
+  return !inPlaza && !inBuilding && !onRoad
 })
 
 export const BENCHES = [
