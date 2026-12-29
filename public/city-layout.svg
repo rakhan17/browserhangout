@@ -115,9 +115,9 @@
 <!-- tree rows -->
 <g>
  <use href="#tree" x="43" y="53"/><use href="#tree" x="43" y="99"/><use href="#tree" x="43" y="145"/>
- <use href="#tree" x="43" y="244"/><use href="#tree" x="43" y="291"/><use href="#tree" x="43" y="385"/><use href="#tree" x="43" y="435"/>
+ <use href="#tree" x="43" y="244"/><use href="#tree" x="43" y="291"/><use href="#tree" x="43" y="435"/>
  <use href="#tree" x="478" y="52"/><use href="#tree" x="478" y="98"/><use href="#tree" x="478" y="144"/>
- <use href="#tree" x="478" y="244"/><use href="#tree" x="478" y="291"/><use href="#tree" x="478" y="385"/><use href="#tree" x="478" y="435"/>
+ <use href="#tree" x="478" y="244"/><use href="#tree" x="478" y="291"/><use href="#tree" x="478" y="435"/>
  <use href="#tree" x="84" y="575"/><use href="#tree" x="125" y="570"/><use href="#tree" x="260" y="570"/><use href="#tree" x="301" y="585"/>
  <use href="#tree" x="83" y="750"/><use href="#tree" x="130" y="756"/><use href="#tree" x="260" y="757"/><use href="#tree" x="305" y="744"/>
 </g>
@@ -130,7 +130,7 @@
 <g fill="#d8a5a0"><circle cx="111" cy="640" r="2.3"/><circle cx="269" cy="640" r="2.3"/><circle cx="111" cy="719" r="2.3"/><circle cx="269" cy="719" r="2.3"/></g>
 <!-- street trees, medians and zebra crossings -->
 <g fill="#557b4d">
- <rect x="328" y="83" width="10" height="28" rx="4"/><rect x="328" y="133" width="10" height="28" rx="4"/>
+ <rect x="316" y="83" width="10" height="28" rx="4"/><rect x="316" y="133" width="10" height="28" rx="4"/>
  <rect x="320" y="260" width="10" height="30" rx="4"/><rect x="320" y="411" width="10" height="30" rx="4"/>
 </g>
 <g fill="#eee9da">
