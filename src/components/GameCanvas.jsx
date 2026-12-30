@@ -188,9 +188,12 @@ export default function GameCanvas({
       if (avatarSrcRef.current.get(id) === source) return
       avatarSrcRef.current.set(id, source)
       const image = await decodeAvatar(source)
-      if (alive && avatarSrcRef.current.get(id) === source && image) {
-        avatarRef.current.set(id, image)
-      }
+      // Do not cancel an in-flight decode just because another peer snapshot
+      // refreshed the effect. That used to leave the source cached as "loaded"
+      // while the image itself was discarded, producing a permanent question mark.
+      if (avatarSrcRef.current.get(id) !== source) return
+      if (image) avatarRef.current.set(id, image)
+      else avatarSrcRef.current.delete(id)
     }
 
     load('__self__', player?.avatar && !player?.safeMode && !player?.ghostMode ? player.avatar : '')
@@ -588,9 +591,16 @@ export default function GameCanvas({
       }
       miniCtx.strokeStyle = 'rgba(255,255,255,.85)'
       miniCtx.lineWidth = 1
-      miniCtx.strokeRect(cam.x * sx, cam.y * sy,
-        Math.min(width, canvas.clientWidth / 2) * sx,
-        Math.min(height, canvas.clientHeight / 2) * sy)
+      // Convert the visible viewport from CSS pixels into minimap pixels
+      // before clamping. Comparing unlike coordinate spaces here collapsed
+      // the viewport box on wide desktop and narrow mobile layouts.
+      const viewW = Math.min(width - cam.x * sx, (canvas.clientWidth / 2) * sx)
+      const viewH = Math.min(height - cam.y * sy, (canvas.clientHeight / 2) * sy)
+      miniCtx.strokeStyle = 'rgba(255,255,255,.98)'
+      miniCtx.lineWidth = 1.5
+      miniCtx.fillStyle = 'rgba(255,255,255,.10)'
+      miniCtx.fillRect(cam.x * sx, cam.y * sy, Math.max(0, viewW), Math.max(0, viewH))
+      miniCtx.strokeRect(cam.x * sx, cam.y * sy, Math.max(0, viewW), Math.max(0, viewH))
     }
 
     const draw = (now) => {
