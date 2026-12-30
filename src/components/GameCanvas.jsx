@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { getSpawnPoint, createMapCollisionMask, isWalkable, WORLD } from '../utils/mapData'
+import { getSpawnPoint, collisionWorld, WORLD } from '../utils/mapData'
 import { decodeAvatar } from '../utils/avatar'
-import mapUrl from '../../map.svg?url'
+import mapUrl from '../../city-map.svg?url'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const flag = (code) => /^[A-Z]{2}$/.test(code || '') && code !== 'EU' && code !== 'XX'
@@ -38,25 +38,17 @@ function drawSnowflake(ctx, x, y, size, rotation = 0) {
 }
 
 function buildMap(onReady) {
-  const canvas = document.createElement('canvas')
-  canvas.width = WORLD.width
-  canvas.height = WORLD.height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return canvas
-
   const mapImage = new Image()
   mapImage.onload = () => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(mapImage, 0, 0, canvas.width, canvas.height)
     try {
       onReady?.(mapImage)
     } catch (error) {
-      console.warn('Unable to prepare map collision:', error)
+      console.warn('Unable to prepare city map:', error)
     }
   }
-  mapImage.onerror = () => console.error('Unable to load the original map.svg asset.')
+  mapImage.onerror = () => console.error('Unable to load city-map.svg.')
   mapImage.src = mapUrl
-  return canvas
+  return mapImage
 }
 
 export default function GameCanvas({
@@ -75,7 +67,6 @@ export default function GameCanvas({
   const canvasRef = useRef(null)
   const miniRef = useRef(null)
   const mapRef = useRef(null)
-  const collisionMaskRef = useRef(null)
   const posRef = useRef(getSpawnPoint())
   const camRef = useRef({ x: 0, y: 0 })
   const keysRef = useRef(new Set())
@@ -287,9 +278,7 @@ export default function GameCanvas({
     observer?.observe(canvas)
     window.addEventListener('resize', resize)
     if (!mapRef.current) {
-      mapRef.current = buildMap((image) => {
-        collisionMaskRef.current = createMapCollisionMask(image)
-      })
+      mapRef.current = buildMap()
     }
 
     const addParticle = (x, y, color, life, radius, vx = 0, vy = 0) => {
@@ -594,8 +583,8 @@ export default function GameCanvas({
       // Convert the visible viewport from CSS pixels into minimap pixels
       // before clamping. Comparing unlike coordinate spaces here collapsed
       // the viewport box on wide desktop and narrow mobile layouts.
-      const viewW = Math.min(width - cam.x * sx, (canvas.clientWidth / 2) * sx)
-      const viewH = Math.min(height - cam.y * sy, (canvas.clientHeight / 2) * sy)
+      const viewW = Math.min(width - cam.x * sx, canvas.clientWidth * sx)
+      const viewH = Math.min(height - cam.y * sy, canvas.clientHeight * sy)
       miniCtx.strokeStyle = 'rgba(255,255,255,.98)'
       miniCtx.lineWidth = 1.5
       miniCtx.fillStyle = 'rgba(255,255,255,.10)'
@@ -646,8 +635,9 @@ export default function GameCanvas({
         for (let i = 0; i < steps; i++) {
           const nextX = position.x + stepX / steps
           const nextY = position.y + stepY / steps
-          if (isWalkable(nextX, position.y, radius, collisionMaskRef.current)) position.x = nextX
-          if (isWalkable(position.x, nextY, radius, collisionMaskRef.current)) position.y = nextY
+          const moved = collisionWorld.move(position.x, position.y, stepX / steps, stepY / steps, radius)
+          position.x = moved.x
+          position.y = moved.y
         }
       }
 
@@ -663,10 +653,11 @@ export default function GameCanvas({
         for (let i = 0; i < flingSteps; i++) {
           const nextX = position.x + flingStepX / flingSteps
           const nextY = position.y + flingStepY / flingSteps
-          if (isWalkable(nextX, position.y, radius, collisionMaskRef.current)) position.x = nextX
-          else fling.vx *= -.52
-          if (isWalkable(position.x, nextY, radius, collisionMaskRef.current)) position.y = nextY
-          else fling.vy *= -.38
+          const moved = collisionWorld.move(position.x, position.y, flingStepX / flingSteps, flingStepY / flingSteps, radius)
+          if (Math.abs(moved.x - nextX) > .01) fling.vx *= -.52
+          if (Math.abs(moved.y - nextY) > .01) fling.vy *= -.38
+          position.x = moved.x
+          position.y = moved.y
         }
         fling.vx *= Math.pow(.988, dt * 60)
         fling.vy *= Math.pow(.988, dt * 60)
@@ -681,10 +672,8 @@ export default function GameCanvas({
 
       if (Math.abs(dx) > .04) facingRef.current = dx >= 0 ? 1 : -1
       const camera = camRef.current
-      // 2× camera zoom: preserve the authored map asset and collision world,
-      // while making the playable city fill more of the viewport.
-      const viewWidth = width / 2
-      const viewHeight = height / 2
+      const viewWidth = width
+      const viewHeight = height
       const targetX = clamp(position.x - viewWidth / 2, 0, Math.max(0, WORLD.width - viewWidth))
       const targetY = clamp(position.y - viewHeight / 2, 0, Math.max(0, WORLD.height - viewHeight))
       const cameraAlpha = 1 - Math.pow(.001, dt)
@@ -697,19 +686,14 @@ export default function GameCanvas({
       ctx.fillRect(0, 0, width, height)
       const visibleWidth = Math.max(0, Math.min(viewWidth, WORLD.width - cameraX))
       const visibleHeight = Math.max(0, Math.min(viewHeight, WORLD.height - cameraY))
-      // Enlarge only the map artwork. The player layer is drawn in screen
-      // coordinates below, so avatars, names and effects keep their normal size.
-      ctx.save()
-      ctx.scale(2, 2)
-      if (visibleWidth && visibleHeight) {
+      // Render the authored 8000×8000 SVG at its native world scale.
+      // Camera and character coordinates share the collision file's space.
+      if (visibleWidth && visibleHeight && mapRef.current?.complete) {
         ctx.drawImage(mapRef.current, cameraX, cameraY, visibleWidth, visibleHeight, 0, 0, visibleWidth, visibleHeight)
       }
-      ctx.restore()
 
-      // World positions are doubled to line up with the enlarged map, but
-      // drawPlayer's own geometry is not scaled.
       ctx.save()
-      ctx.translate(-cameraX * 2, -cameraY * 2)
+      ctx.translate(-cameraX, -cameraY)
 
       // Frame-normalized interpolation: 0.2 at 60fps, stable at other refresh rates.
       const interpolation = 1 - Math.pow(.8, dt * 60)
@@ -749,7 +733,7 @@ export default function GameCanvas({
         if (peer.isAdmin && !peer.ghostMode && !peer.safeMode && movingPeer && Math.random() < .36) {
           addParticle(peer.x + (Math.random() - .5) * 10, peer.y + 9, '#e7b93f', .52, 2.1 + Math.random() * 1.6, (Math.random() - .5) * 8, -5)
         }
-        drawPlayer(peer, peer.id, peer.x * 2, peer.y * 2, angle)
+        drawPlayer(peer, peer.id, peer.x, peer.y, angle)
       }
 
       if (local.isAdmin && !local.ghostMode && !local.safeMode && magnitude > 0 && now - lastGhostPuff > 42) {
@@ -782,14 +766,14 @@ export default function GameCanvas({
         ctx.globalAlpha = clamp(particle.life / particle.maxLife, 0, 1)
         ctx.fillStyle = particle.color
         ctx.beginPath()
-        ctx.arc(particle.x * 2, particle.y * 2, particle.radius * (.55 + particle.life / particle.maxLife * .45), 0, Math.PI * 2)
+        ctx.arc(particle.x, particle.y, particle.radius * (.55 + particle.life / particle.maxLife * .45), 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.globalAlpha = 1
 
       if (joined) {
         const flingAngle = flingRef.current ? Math.sin(elapsed * 17) * .45 : 0
-        drawPlayer(local, '__self__', position.x * 2, position.y * 2, flingAngle)
+        drawPlayer(local, '__self__', position.x, position.y, flingAngle)
       }
       ctx.restore()
       ctx.restore()
@@ -838,8 +822,8 @@ export default function GameCanvas({
       const canvas = canvasRef.current
       if (!canvas) return
       const rect = canvas.getBoundingClientRect()
-      const x = (event.clientX - rect.left) / 2 + camRef.current.x
-      const y = (event.clientY - rect.top) / 2 + camRef.current.y
+      const x = (event.clientX - rect.left) + camRef.current.x
+      const y = (event.clientY - rect.top) + camRef.current.y
       let selected = null
       let closest = Infinity
       for (const peer of remoteRef.current.values()) {
