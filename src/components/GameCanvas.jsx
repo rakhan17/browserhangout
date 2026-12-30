@@ -437,7 +437,12 @@ export default function GameCanvas({
       if (ghost) {
         // A clean white ghost silhouette: no scythe, dark robe, or purple body accents.
         ctx.save()
+        ctx.translate(0, Math.sin(elapsed * 2.4) * 1.5)
         ctx.scale(peer.facing < 0 ? -1 : 1, 1)
+        ctx.fillStyle = 'rgba(168,85,247,.10)'
+        ctx.beginPath()
+        ctx.ellipse(0, 1, 25, 31, 0, 0, Math.PI * 2)
+        ctx.fill()
         ctx.shadowColor = 'rgba(255,255,255,.28)'
         ctx.shadowBlur = 12
         ctx.fillStyle = '#ffffff'
@@ -577,7 +582,7 @@ export default function GameCanvas({
         if (admin) {
           ctx.font = '900 9px sans-serif'
           ctx.fillStyle = '#e7b93f'
-          ctx.fillText('ADMIN', 0, labelY - 17)
+          ctx.fillText('Admin', 0, labelY - 17)
         }
       }
 
