@@ -671,8 +671,12 @@ export default function GameCanvas({
 
       if (Math.abs(dx) > .04) facingRef.current = dx >= 0 ? 1 : -1
       const camera = camRef.current
-      const targetX = clamp(position.x - width / 2, 0, Math.max(0, WORLD.width - width))
-      const targetY = clamp(position.y - height / 2, 0, Math.max(0, WORLD.height - height))
+      // 2× camera zoom: preserve the authored map asset and collision world,
+      // while making the playable city fill more of the viewport.
+      const viewWidth = width / 2
+      const viewHeight = height / 2
+      const targetX = clamp(position.x - viewWidth / 2, 0, Math.max(0, WORLD.width - viewWidth))
+      const targetY = clamp(position.y - viewHeight / 2, 0, Math.max(0, WORLD.height - viewHeight))
       const cameraAlpha = 1 - Math.pow(.001, dt)
       camera.x += (targetX - camera.x) * cameraAlpha
       camera.y += (targetY - camera.y) * cameraAlpha
@@ -681,8 +685,10 @@ export default function GameCanvas({
 
       ctx.fillStyle = '#28677d'
       ctx.fillRect(0, 0, width, height)
-      const visibleWidth = Math.max(0, Math.min(width, WORLD.width - cameraX))
-      const visibleHeight = Math.max(0, Math.min(height, WORLD.height - cameraY))
+      const visibleWidth = Math.max(0, Math.min(viewWidth, WORLD.width - cameraX))
+      const visibleHeight = Math.max(0, Math.min(viewHeight, WORLD.height - cameraY))
+      ctx.save()
+      ctx.scale(2, 2)
       if (visibleWidth && visibleHeight) {
         ctx.drawImage(mapRef.current, cameraX, cameraY, visibleWidth, visibleHeight, 0, 0, visibleWidth, visibleHeight)
       }
@@ -771,8 +777,8 @@ export default function GameCanvas({
         drawPlayer(local, '__self__', position.x, position.y, flingAngle)
       }
       ctx.restore()
-
-      // Minimap is intentionally removed from the HUD; the city remains fully explorable.
+      ctx.restore()
+      drawMini({ x: cameraX, y: cameraY })
 
       const moving = joined && (magnitude > 0 || Boolean(flingRef.current) || Boolean(currentPlayer.grabTarget))
       const stamp = performance.now()
@@ -817,8 +823,8 @@ export default function GameCanvas({
       const canvas = canvasRef.current
       if (!canvas) return
       const rect = canvas.getBoundingClientRect()
-      const x = event.clientX - rect.left + camRef.current.x
-      const y = event.clientY - rect.top + camRef.current.y
+      const x = (event.clientX - rect.left) / 2 + camRef.current.x
+      const y = (event.clientY - rect.top) / 2 + camRef.current.y
       let selected = null
       let closest = Infinity
       for (const peer of remoteRef.current.values()) {
@@ -851,6 +857,10 @@ export default function GameCanvas({
   return (
     <>
       <canvas ref={canvasRef} className="game-canvas" aria-label="BrowserHangout residential city and park" />
+      <div className="minimap-wrap" aria-label="Player map">
+        <span className="minimap-title">PLAYERS</span>
+        <canvas ref={miniRef} className="minimap-canvas" aria-label="Map showing nearby players" />
+      </div>
     </>
   )
 }
