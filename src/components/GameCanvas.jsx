@@ -589,8 +589,8 @@ export default function GameCanvas({
       miniCtx.strokeStyle = 'rgba(255,255,255,.85)'
       miniCtx.lineWidth = 1
       miniCtx.strokeRect(cam.x * sx, cam.y * sy,
-        Math.min(width, canvas.clientWidth) * sx,
-        Math.min(height, canvas.clientHeight) * sy)
+        Math.min(width, canvas.clientWidth / 2) * sx,
+        Math.min(height, canvas.clientHeight / 2) * sy)
     }
 
     const draw = (now) => {
@@ -724,8 +724,8 @@ export default function GameCanvas({
         chatExpiresAt: latestLocalBubble?.expiresAt || 0
       }
       const visiblePeers = [...remoteRef.current.values()]
-        .filter((peer) => peer.x > cameraX - 100 && peer.x < cameraX + width + 100 &&
-          peer.y > cameraY - 120 && peer.y < cameraY + height + 100)
+        .filter((peer) => peer.x > cameraX - 100 && peer.x < cameraX + viewWidth + 100 &&
+          peer.y > cameraY - 120 && peer.y < cameraY + viewHeight + 100)
         .sort((a, b) => a.y - b.y)
 
       for (const peer of visiblePeers) {
