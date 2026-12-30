@@ -44,6 +44,8 @@ export function connectRoom({
     ROOM_ID
   )
   const stateAction = room.makeAction('player-state')
+  const positionAction = room.makeAction('player-position')
+  const pingAction = room.makeAction('player-ping')
   const chatAction = room.makeAction('global-chat')
   const avatarAction = room.makeAction('player-avatar')
   const adminAction = room.makeAction('adminCmd')
@@ -82,6 +84,7 @@ export function connectRoom({
     chatText: '',
     chatExpiresAt: 0,
     chatBubbles: [],
+    ping: null,
     teleportAt: 0
   }
 
@@ -130,6 +133,8 @@ export function connectRoom({
         chatText: '',
         chatExpiresAt: 0,
         chatBubbles: [],
+        ping: null,
+        pingAt: 0,
         lastSeen: Date.now()
       })
     }
@@ -157,10 +162,8 @@ export function connectRoom({
       if (incomingSeq >= peer.positionSeq) {
         const nextX = clamp(data.x, 0, WORLD.width)
         const nextY = clamp(data.y, 0, WORLD.height)
-        if (!peer.hasPosition) {
-          peer.x = nextX
-          peer.y = nextY
-        }
+        peer.x = nextX
+        peer.y = nextY
         peer.targetX = nextX
         peer.targetY = nextY
         peer.positionSeq = incomingSeq
@@ -173,6 +176,48 @@ export function connectRoom({
   }
 
   stateAction.onMessage((data, { peerId }) => upsert(peerId, data))
+
+  // Position packets use a small dedicated action so continuous movement is not
+  // delayed behind profile, chat, or moderation snapshots.
+  positionAction.onMessage((data, { peerId }) => {
+    if (!Number.isFinite(data?.x) || !Number.isFinite(data?.y) || !Number.isFinite(data?.seq)) return
+    upsert(peerId, {
+      x: data.x,
+      y: data.y,
+      positionSeq: data.seq,
+      ...(data.fling !== undefined ? { fling: data.fling } : {})
+    })
+  })
+
+  const updateLocalPing = () => {
+    const now = Date.now()
+    const samples = [...peers.values()]
+      .filter(peer => Number.isFinite(peer.ping) && now - (peer.pingAt || 0) < 9000)
+      .map(peer => peer.ping)
+    const next = samples.length ? Math.round(samples.reduce((sum, value) => sum + value, 0) / samples.length) : null
+    if (local.ping !== next) {
+      local.ping = next
+      emit()
+    }
+  }
+
+  const sendPing = (peerId) => {
+    if (closed || !peerId) return
+    pingAction.send({ kind: 'ping', sentAt: Date.now() }, { target: peerId })
+  }
+
+  pingAction.onMessage((data, { peerId }) => {
+    if (data?.kind === 'ping' && Number.isFinite(data.sentAt)) {
+      pingAction.send({ kind: 'pong', sentAt: data.sentAt }, { target: peerId })
+      return
+    }
+    if (data?.kind !== 'pong' || !Number.isFinite(data.sentAt)) return
+    const peer = ensurePeer(peerId)
+    peer.ping = Math.max(0, Date.now() - data.sentAt)
+    peer.pingAt = Date.now()
+    peer.lastSeen = Date.now()
+    updateLocalPing()
+  })
 
   avatarAction.onMessage((data, { peerId }) => {
     if (typeof data?.avatar !== 'string' || data.avatar.length > 18000) return
@@ -294,6 +339,8 @@ export function connectRoom({
           local.x = clamp(data.x + 42, 100, WORLD.width - 100)
           local.y = clamp(data.y + 28, 100, WORLD.height - 100)
           local.teleportAt = Date.now()
+          positionSequence += 1
+          positionAction.send({ x: local.x, y: local.y, seq: positionSequence, fling: null })
         }
         break
       case 'setScale':
@@ -333,6 +380,7 @@ export function connectRoom({
       pendingPeerSync.add(timer)
     }
     onStatus?.('connected')
+    sendPing(peerId)
   }, { replay: true })
 
   room.onPeerLeave(({ peerId }) => {
@@ -345,6 +393,7 @@ export function connectRoom({
       local.grabTarget = null
       stateAction.send(snapshot())
     }
+    updateLocalPing()
     emit()
     onStatus?.(peers.size ? 'connected' : 'solo')
   })
@@ -380,7 +429,7 @@ export function connectRoom({
     lastX = local.x
     lastY = local.y
     wasMoving = Boolean(moving)
-    stateAction.send(snapshot())
+    positionAction.send({ x: local.x, y: local.y, seq: positionSequence, fling: local.fling })
 
     // Grab follows the admin's authoritative local position.
     for (const target of grabbedTargets) {
@@ -449,6 +498,12 @@ export function connectRoom({
     if (!closed) stateAction.send(snapshot())
   }, 1800)
 
+  const pingTimer = setInterval(() => {
+    if (closed) return
+    for (const peerId of peers.keys()) sendPing(peerId)
+    updateLocalPing()
+  }, 3000)
+
   const prune = setInterval(() => {
     const cutoff = Date.now() - 18000
     for (const [peerId, peer] of peers) {
@@ -474,6 +529,7 @@ export function connectRoom({
       grabbedTargets.clear()
       closed = true
       clearInterval(heartbeat)
+      clearInterval(pingTimer)
       clearInterval(prune)
       for (const timer of pendingPeerSync) clearTimeout(timer)
       pendingPeerSync.clear()
