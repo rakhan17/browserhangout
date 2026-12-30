@@ -159,7 +159,7 @@ export function connectRoom({
     if (Number.isFinite(data.x) && Number.isFinite(data.y)) {
       const incomingSeq = Number.isFinite(data.positionSeq) ? data.positionSeq : peer.positionSeq + 1
       // Drop delayed packets so a late join snapshot cannot rewind a moving player.
-      if (incomingSeq >= peer.positionSeq) {
+      if (!peer.hasPosition || incomingSeq > peer.positionSeq) {
         const nextX = clamp(data.x, 0, WORLD.width)
         const nextY = clamp(data.y, 0, WORLD.height)
         peer.x = nextX
