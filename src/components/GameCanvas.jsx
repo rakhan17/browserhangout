@@ -906,7 +906,8 @@ export default function GameCanvas({
       const moving = joined && (magnitude > 0 || Boolean(flingRef.current) || Boolean(currentPlayer.grabTarget))
       const stamp = performance.now()
       const previous = lastSentRef.current
-      const changed = Math.abs(position.x - previous.x) > .25 || Math.abs(position.y - previous.y) > .25
+      const changed = !Number.isFinite(previous.x) || !Number.isFinite(previous.y) ||
+        Math.abs(position.x - previous.x) > .25 || Math.abs(position.y - previous.y) > .25
       const stopped = previous.moving && !moving
       if (joined && stamp - previous.time >= 60 && (changed || stopped || Boolean(flingRef.current))) {
         lastSentRef.current = { x: position.x, y: position.y, time: stamp, moving }
