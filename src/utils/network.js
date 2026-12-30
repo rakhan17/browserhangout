@@ -61,6 +61,7 @@ export function connectRoom({
   let lastY = NaN
   let wasMoving = false
   let positionSequence = 0
+  let freezeTimer = null
 
   const local = {
     id: '',
@@ -80,6 +81,7 @@ export function connectRoom({
     grabbedBy: '',
     grabTarget: null,
     frozenUntil: 0,
+    frozenBy: '',
     fling: null,
     chatText: '',
     chatExpiresAt: 0,
@@ -129,6 +131,7 @@ export function connectRoom({
         grabbedBy: '',
         grabTarget: null,
         frozenUntil: 0,
+        frozenBy: '',
         fling: null,
         chatText: '',
         chatExpiresAt: 0,
@@ -148,7 +151,7 @@ export function connectRoom({
     for (const key of [
       'name', 'region', 'isAdmin', 'ghostMode', 'safeMode', 'scale', 'emote',
       'emoteUntil', 'jailed', 'jailedBy', 'grabbedBy', 'grabTarget', 'frozenUntil',
-      'fling', 'teleportAt'
+      'fling', 'teleportAt', 'frozenBy'
     ]) {
       if (data[key] !== undefined) peer[key] = data[key]
     }
@@ -219,7 +222,20 @@ export function connectRoom({
     updateLocalPing()
   })
 
+  const sendAvatarTo = (peerId) => {
+    if (closed || !peerId || !local.avatar || local.safeMode || local.ghostMode) return
+    avatarAction.send({ avatar: local.avatar }, { target: peerId })
+  }
+
+  const requestAvatarFrom = (peerId) => {
+    if (!closed && peerId) avatarAction.send({ request: true }, { target: peerId })
+  }
+
   avatarAction.onMessage((data, { peerId }) => {
+    if (data?.request === true) {
+      sendAvatarTo(peerId)
+      return
+    }
     if (typeof data?.avatar !== 'string' || data.avatar.length > 18000) return
     const peer = ensurePeer(peerId)
     peer.avatar = data.avatar
@@ -275,6 +291,13 @@ export function connectRoom({
     if (!sender?.isAdmin || !data || data.target !== localId || typeof data.type !== 'string') return
 
     const until = Date.now() + 10000
+    const clearFreeze = () => {
+      if (freezeTimer) clearTimeout(freezeTimer)
+      freezeTimer = null
+      local.frozenUntil = 0
+      local.frozenBy = ''
+    }
+    if (['jail', 'release', 'grab', 'ungrab', 'fling', 'summon'].includes(data.type)) clearFreeze()
     switch (data.type) {
       case 'jail':
         local.jailed = true
@@ -328,7 +351,17 @@ export function connectRoom({
         local.jailedBy = ''
         local.grabbedBy = ''
         local.grabTarget = null
+        clearFreeze()
         local.frozenUntil = until
+        local.frozenBy = peerId
+        freezeTimer = setTimeout(() => {
+          if (local.frozenUntil !== until) return
+          local.frozenUntil = 0
+          local.frozenBy = ''
+          freezeTimer = null
+          stateAction.send(snapshot())
+          emit()
+        }, Math.max(0, until - Date.now()))
         break
       case 'summon':
         if (Number.isFinite(data.x) && Number.isFinite(data.y)) {
@@ -362,20 +395,20 @@ export function connectRoom({
   const syncPeer = (peerId) => {
     if (closed) return
     stateAction.send(snapshot(), { target: peerId })
-    if (local.avatar && !local.safeMode && !local.ghostMode) {
-      avatarAction.send({ avatar: local.avatar }, { target: peerId })
-    }
+    sendAvatarTo(peerId)
   }
 
   room.onPeerJoin(({ peerId }) => {
     if (closed) return
-    // Trystero can announce a peer before its data channel is fully ready.
-    // Send a current-position snapshot immediately and retry after the channel settles.
+    // Both sides request and resend profile art because peers can be announced
+    // before their data channels are ready, especially after a mobile refresh.
+    requestAvatarFrom(peerId)
     syncPeer(peerId)
-    for (const delay of [180, 720]) {
+    for (const delay of [180, 720, 1600, 3200]) {
       const timer = setTimeout(() => {
         pendingPeerSync.delete(timer)
         syncPeer(peerId)
+        requestAvatarFrom(peerId)
       }, delay)
       pendingPeerSync.add(timer)
     }
@@ -391,6 +424,13 @@ export function connectRoom({
       local.jailedBy = ''
       local.grabbedBy = ''
       local.grabTarget = null
+      stateAction.send(snapshot())
+    }
+    if (local.frozenBy === peerId) {
+      if (freezeTimer) clearTimeout(freezeTimer)
+      freezeTimer = null
+      local.frozenUntil = 0
+      local.frozenBy = ''
       stateAction.send(snapshot())
     }
     updateLocalPing()
@@ -499,6 +539,13 @@ export function connectRoom({
     if (!closed) stateAction.send(snapshot())
   }, 1800)
 
+  const avatarRetry = setInterval(() => {
+    if (closed) return
+    for (const peer of peers.values()) {
+      if (!peer.avatar) requestAvatarFrom(peer.id)
+    }
+  }, 4500)
+
   const pingTimer = setInterval(() => {
     if (closed) return
     for (const peerId of peers.keys()) sendPing(peerId)
@@ -530,8 +577,11 @@ export function connectRoom({
       grabbedTargets.clear()
       closed = true
       clearInterval(heartbeat)
+      clearInterval(avatarRetry)
       clearInterval(pingTimer)
       clearInterval(prune)
+      if (freezeTimer) clearTimeout(freezeTimer)
+      freezeTimer = null
       for (const timer of pendingPeerSync) clearTimeout(timer)
       pendingPeerSync.clear()
       room.leave()
