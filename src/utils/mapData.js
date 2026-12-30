@@ -1,161 +1,122 @@
-const SCALE = 3600 / 520
-const p = (x, y) => ({ x: x * SCALE, y: y * SCALE })
-const rect = (x, y, width, height, extra = {}) => ({
-  x: x * SCALE, y: y * SCALE, width: width * SCALE, height: height * SCALE, ...extra
-})
+export const MAP_VIEWBOX = Object.freeze({ width: 213.015, height: 326.66 })
 
-export const WORLD = Object.freeze({ width: 3600, height: 5538 })
-export const COAST = Object.freeze({ left: 19 * SCALE, top: 19 * SCALE, right: 501 * SCALE, bottom: 781 * SCALE })
+export const WORLD = Object.freeze({ width: 3600, height: 5521 })
 
-export const PARK = Object.freeze({
-  x: 190 * SCALE, y: 666 * SCALE, width: 250 * SCALE, height: 198 * SCALE
-})
-export const PLAZA = Object.freeze({
-  x: 190 * SCALE, y: 674 * SCALE, rx: 105 * SCALE, ry: 78 * SCALE
-})
-export const FOUNTAIN = Object.freeze({ x: 190 * SCALE, y: 690 * SCALE, r: 22 * SCALE })
-export const WATERFALL = Object.freeze({ x: 190 * SCALE, y: 646 * SCALE, w: 92 * SCALE, h: 52 * SCALE })
-
-export const ROADS = [
-  rect(335, 28, 36, 744, { name: 'Central Boulevard', major: true }),
-  rect(39, 188, 313, 38, { name: 'North Cross Street', major: true }),
-  rect(39, 341, 305, 38, { name: 'Market Street', major: true }),
-  rect(41, 475, 299, 36, { name: 'Residential Drive', major: true }),
-  rect(132, 208, 26, 152, { name: 'West Lane' }),
-  rect(232, 360, 26, 133, { name: 'East Lane' }),
-  rect(344, 188, 136, 38, { name: 'East Cross Street' }),
-  rect(340, 341, 140, 38, { name: 'Garden Street' }),
-  rect(338, 475, 132, 36, { name: 'South Street' })
-]
-
-const houseRows = [
-  { y: 101, xs: [84, 145, 206, 267], type: 0 },
-  { y: 158, xs: [84, 145, 206, 267], type: 1 },
-  { y: 267, xs: [84, 145, 206, 267], type: 2 },
-  { y: 321, xs: [84, 145, 206, 267], type: 0 },
-  { y: 418, xs: [86, 148, 210, 272], type: 1 },
-  { y: 101, xs: [398], type: 2 },
-  { y: 158, xs: [398], type: 0 },
-  { y: 267, xs: [398], type: 1 },
-  { y: 321, xs: [398], type: 2 },
-  { y: 418, xs: [398], type: 0 }
-]
-const roofColors = ['#b9674f', '#698a9a', '#87916e', '#85878b']
-export const HOUSES = houseRows.flatMap((row, rowIndex) => row.xs.map((cx, index) => ({
-  id: 'home-' + rowIndex + '-' + index,
-  x: (cx - 17) * SCALE,
-  y: (row.y - 15) * SCALE,
-  width: 34 * SCALE,
-  height: 32 * SCALE,
-  roof: roofColors[(row.type + index) % roofColors.length],
-  wall: ['#e7dfce', '#dce4dc', '#e8dfcf'][(rowIndex + index) % 3],
-  doorSide: 'south'
-})))
-export const BUILDINGS = HOUSES
-export const INTERIOR_BUILDINGS = [0, 3, 7, 12, 18, 22].map(index => HOUSES[index]).filter(Boolean)
-
-const treePoints = [
-  ...Array.from({ length: 10 }, (_, i) => ({ x: 43, y: 53 + i * 47 })),
-  ...Array.from({ length: 10 }, (_, i) => ({ x: 478, y: 52 + i * 47 })),
-  ...Array.from({ length: 7 }, (_, i) => ({ x: 84 + i * 31, y: 575 + (i % 2) * 8 })),
-  ...Array.from({ length: 7 }, (_, i) => ({ x: 83 + i * 31, y: 750 - (i % 2) * 8 })),
-  // Small street-side saplings are drawn into the map art, not treated as solid trees.
-]
-export const TREES = treePoints.map((tree, index) => ({
-  x: tree.x * SCALE,
-  y: tree.y * SCALE,
-  r: (index % 3 === 0 ? 8 : 6) * SCALE
-})).filter(tree => !ROADS.some(road =>
-  tree.x > road.x - tree.r - 12 && tree.x < road.x + road.width + tree.r + 12 &&
-  tree.y > road.y - tree.r - 12 && tree.y < road.y + road.height + tree.r + 12
-))
-export const ALL_TREES = TREES
-
-export const BENCHES = [
-  { x: 125 * SCALE, y: 650 * SCALE, a: 0 },
-  { x: 256 * SCALE, y: 650 * SCALE, a: 0 },
-  { x: 125 * SCALE, y: 704 * SCALE, a: Math.PI },
-  { x: 256 * SCALE, y: 704 * SCALE, a: Math.PI }
-]
-export const ROCKS = []
-export const FLOWER_BEDS = [
-  { x: 110 * SCALE, y: 615 * SCALE, r: 12 * SCALE },
-  { x: 270 * SCALE, y: 615 * SCALE, r: 12 * SCALE },
-  { x: 110 * SCALE, y: 728 * SCALE, r: 12 * SCALE },
-  { x: 270 * SCALE, y: 728 * SCALE, r: 12 * SCALE }
-]
-
+// Start on the central paved route in the supplied map.svg.
 export function getSpawnPoint() {
-  return p(190, 735)
-}
-
-const LAND_POLYGON = [
-  [30, 25], [432, 26], [480, 35], [492, 102], [483, 312],
-  [485, 443], [492, 520], [480, 652], [482, 722], [447, 779],
-  [37, 770], [27, 693], [25, 570], [31, 502], [21, 445],
-  [33, 374], [24, 305], [30, 194], [30, 116]
-]
-
-function pointInLand(px, py) {
-  let inside = false
-  for (let i = 0, j = LAND_POLYGON.length - 1; i < LAND_POLYGON.length; j = i++) {
-    const [xi, yi] = LAND_POLYGON[i]
-    const [xj, yj] = LAND_POLYGON[j]
-    const crosses = ((yi > py) !== (yj > py)) &&
-      (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi)
-    if (crosses) inside = !inside
+  return {
+    x: 106.5 * WORLD.width / MAP_VIEWBOX.width,
+    y: 160 * WORLD.height / MAP_VIEWBOX.height
   }
-  return inside
 }
 
-export function isWalkable(x, y, radius = 16) {
+/**
+ * Derive house collision from the actual SVG pixels. The supplied map is left
+ * untouched; its original warm roof fills are used as the collision source.
+ */
+export function createMapCollisionMask(image) {
+  const width = Math.ceil(MAP_VIEWBOX.width * 2)
+  const height = Math.ceil(MAP_VIEWBOX.height * 2)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) return null
+
+  context.clearRect(0, 0, width, height)
+  context.drawImage(image, 0, 0, width, height)
+  const pixels = context.getImageData(0, 0, width, height).data
+  const land = new Uint8Array(width * height)
+  const roof = new Uint8Array(width * height)
+
+  const isRoofColor = (r, g, b) => {
+    const darkTerracotta = Math.abs(r - 139) + Math.abs(g - 69) + Math.abs(b - 42) < 105
+    const warmBrick = Math.abs(r - 162) + Math.abs(g - 81) + Math.abs(b - 52) < 105
+    return darkTerracotta || warmBrick
+  }
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const pixel = y * width + x
+      const offset = pixel * 4
+      const alpha = pixels[offset + 3]
+      if (alpha > 18) land[pixel] = 1
+      if (alpha > 90 && isRoofColor(pixels[offset], pixels[offset + 1], pixels[offset + 2])) {
+        roof[pixel] = 1
+      }
+    }
+  }
+
+  // Keep only building-sized connected roof regions, ignoring tiny map details.
+  const solid = new Uint8Array(width * height)
+  const visited = new Uint8Array(width * height)
+  const queue = []
+  for (let start = 0; start < roof.length; start++) {
+    if (!roof[start] || visited[start]) continue
+    queue.length = 0
+    queue.push(start)
+    visited[start] = 1
+    let head = 0
+    let minX = width, minY = height, maxX = 0, maxY = 0
+    const component = []
+
+    while (head < queue.length) {
+      const index = queue[head++]
+      component.push(index)
+      const x = index % width
+      const y = Math.floor(index / width)
+      minX = Math.min(minX, x)
+      minY = Math.min(minY, y)
+      maxX = Math.max(maxX, x)
+      maxY = Math.max(maxY, y)
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue
+          const nx = x + dx
+          const ny = y + dy
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue
+          const next = ny * width + nx
+          if (roof[next] && !visited[next]) {
+            visited[next] = 1
+            queue.push(next)
+          }
+        }
+      }
+    }
+
+    const componentWidth = maxX - minX + 1
+    const componentHeight = maxY - minY + 1
+    if (component.length >= 28 && componentWidth >= 9 && componentHeight >= 6) {
+      for (const index of component) solid[index] = 1
+    }
+  }
+
+  return { width, height, land, solid }
+}
+
+export function isWalkable(x, y, radius = 16, mask = null) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false
-  if (x < COAST.left + radius || y < COAST.top + radius ||
-      x > COAST.right - radius || y > COAST.bottom - radius) return false
+  if (x < radius || y < radius || x > WORLD.width - radius || y > WORLD.height - radius) return false
+  if (!mask) return true
 
-  const mapX = x / SCALE
-  const mapY = y / SCALE
-  const inset = radius / SCALE * .7
-  if (![
-    [mapX, mapY], [mapX - inset, mapY], [mapX + inset, mapY],
-    [mapX, mapY - inset], [mapX, mapY + inset]
-  ].every(([px, py]) => pointInLand(px, py))) return false
+  const px = x / WORLD.width * (mask.width - 1)
+  const py = y / WORLD.height * (mask.height - 1)
+  const radiusX = Math.max(1, radius / WORLD.width * mask.width)
+  const radiusY = Math.max(1, radius / WORLD.height * mask.height)
+  const reach = Math.max(radiusX, radiusY)
+  const minX = Math.max(0, Math.floor(px - reach))
+  const maxX = Math.min(mask.width - 1, Math.ceil(px + reach))
+  const minY = Math.max(0, Math.floor(py - reach))
+  const maxY = Math.min(mask.height - 1, Math.ceil(py + reach))
 
-  for (const house of HOUSES) {
-    const inside = x + radius > house.x && x - radius < house.x + house.width &&
-      y + radius > house.y && y - radius < house.y + house.height
-    if (!inside) continue
-    const interior = INTERIOR_BUILDINGS.some(item => item.id === house.id)
-    const insideRoom = interior &&
-      x > house.x + 5 * SCALE + radius &&
-      x < house.x + house.width - 5 * SCALE - radius &&
-      y > house.y + 5 * SCALE + radius &&
-      y < house.y + house.height - 7 * SCALE - radius
-    if (insideRoom) continue
-    const doorX = house.x + house.width / 2
-    const atDoor = Math.abs(x - doorX) < 5 * SCALE + radius &&
-      y > house.y + house.height - 5 * SCALE - radius &&
-      y < house.y + house.height + radius
-    if (!atDoor) return false
+  for (let sampleY = minY; sampleY <= maxY; sampleY++) {
+    for (let sampleX = minX; sampleX <= maxX; sampleX++) {
+      const dx = (sampleX - px) / radiusX
+      const dy = (sampleY - py) / radiusY
+      if (dx * dx + dy * dy > 1) continue
+      const index = sampleY * mask.width + sampleX
+      if (!mask.land[index] || mask.solid[index]) return false
+    }
   }
-
-  for (const tree of TREES) {
-    if (Math.hypot(x - tree.x, y - tree.y) < tree.r + radius * .72) return false
-  }
-  for (const bench of BENCHES) {
-    if (Math.abs(x - bench.x) < 18 * SCALE + radius &&
-        Math.abs(y - bench.y) < 7 * SCALE + radius) return false
-  }
-  for (const rock of ROCKS) {
-    if (Math.hypot(x - rock.x, y - rock.y) < rock.r + radius) return false
-  }
-
-  // The fountain basin and stepped waterfall are water hazards.
-  if (Math.hypot(x - FOUNTAIN.x, y - FOUNTAIN.y) < FOUNTAIN.r + radius * .65) return false
-  if (x > WATERFALL.x - WATERFALL.w / 2 - radius &&
-      x < WATERFALL.x + WATERFALL.w / 2 + radius &&
-      y > WATERFALL.y - WATERFALL.h / 2 - radius &&
-      y < WATERFALL.y + WATERFALL.h / 2 + radius) return false
-
   return true
 }
