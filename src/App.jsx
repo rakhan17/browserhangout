@@ -242,6 +242,16 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (event) => {
       if (!joined) return
+
+      // Game shortcuts must never steal keystrokes from text fields, editors,
+      // selects, or any other editable control (including dynamically mounted UI).
+      const target = event.target
+      const typing = target instanceof Element && (
+        target.isContentEditable ||
+        Boolean(target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'))
+      )
+      if (typing || event.defaultPrevented || event.isComposing || event.repeat) return
+
       if (event.key === '/' && !isChatOpenRef.current) {
         event.preventDefault()
         openChat()
@@ -250,8 +260,10 @@ export default function App() {
       if (event.key === 'Escape') {
         if (isChatOpenRef.current) { event.preventDefault(); closeChat() }
         else { setAdminPanel(false); setAdminTarget(null); setEmotePanel(false) }
+        return
       }
-      if (event.key.toLowerCase() === 'e' && !isChatOpenRef.current) {
+      if (event.key.toLowerCase() === 'e' && !isChatOpenRef.current && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
         setChatPanel(false)
         setEmotePanel(value => !value)
       }
