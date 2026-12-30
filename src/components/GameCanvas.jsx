@@ -546,7 +546,7 @@ export default function GameCanvas({
     const drawMini = (cam) => {
       if (!controlsRef.current.minimapVisible) return
       const mini = miniRef.current
-      if (!mini || !mapRef.current?.complete) return
+      if (!mini || !mapRef.current?.complete || mapRef.current.naturalWidth <= 0) return
       const miniCtx = mini.getContext('2d')
       if (!miniCtx) return
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -676,7 +676,7 @@ export default function GameCanvas({
       const visibleHeight = Math.max(0, Math.min(viewHeight, WORLD.height - cameraY))
       // Render the authored 8000×8000 SVG at its native world scale.
       // Camera and character coordinates share the collision file's space.
-      if (visibleWidth && visibleHeight && mapRef.current?.complete) {
+      if (visibleWidth && visibleHeight && mapRef.current?.complete && mapRef.current.naturalWidth > 0) {
         ctx.drawImage(mapRef.current, cameraX, cameraY, visibleWidth, visibleHeight, 0, 0, visibleWidth, visibleHeight)
       }
 
