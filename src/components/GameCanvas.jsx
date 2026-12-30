@@ -628,7 +628,7 @@ export default function GameCanvas({
         position.y += (currentPlayer.grabTarget.y - position.y) * alpha
       } else if (joined && !frozen && !isChatOpenRef.current && magnitude > 0) {
         const speed = (controlsRef.current.sprinting || keys.has('shift')) ? 405 : 278
-        const radius = 18 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
+        const radius = 9 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const stepX = dx * speed * dt
         const stepY = dy * speed * dt
         // Sub-stepping prevents tunnelling through small obstacles on slow frames.
@@ -646,7 +646,7 @@ export default function GameCanvas({
       if (joined && fling) {
         fling.age += dt
         fling.vy += 1380 * dt
-        const radius = 18 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
+        const radius = 9 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const flingStepX = fling.vx * dt
         const flingStepY = fling.vy * dt
         const flingSteps = Math.max(1, Math.ceil(Math.max(Math.abs(flingStepX), Math.abs(flingStepY)) / 6))
@@ -687,14 +687,19 @@ export default function GameCanvas({
       ctx.fillRect(0, 0, width, height)
       const visibleWidth = Math.max(0, Math.min(viewWidth, WORLD.width - cameraX))
       const visibleHeight = Math.max(0, Math.min(viewHeight, WORLD.height - cameraY))
+      // Enlarge only the map artwork. The player layer is drawn in screen
+      // coordinates below, so avatars, names and effects keep their normal size.
       ctx.save()
       ctx.scale(2, 2)
       if (visibleWidth && visibleHeight) {
         ctx.drawImage(mapRef.current, cameraX, cameraY, visibleWidth, visibleHeight, 0, 0, visibleWidth, visibleHeight)
       }
+      ctx.restore()
 
+      // World positions are doubled to line up with the enlarged map, but
+      // drawPlayer's own geometry is not scaled.
       ctx.save()
-      ctx.translate(-cameraX, -cameraY)
+      ctx.translate(-cameraX * 2, -cameraY * 2)
 
       // Frame-normalized interpolation: 0.2 at 60fps, stable at other refresh rates.
       const interpolation = 1 - Math.pow(.8, dt * 60)
@@ -734,7 +739,7 @@ export default function GameCanvas({
         if (peer.isAdmin && !peer.ghostMode && !peer.safeMode && movingPeer && Math.random() < .36) {
           addParticle(peer.x + (Math.random() - .5) * 10, peer.y + 9, '#e7b93f', .52, 2.1 + Math.random() * 1.6, (Math.random() - .5) * 8, -5)
         }
-        drawPlayer(peer, peer.id, peer.x, peer.y, angle)
+        drawPlayer(peer, peer.id, peer.x * 2, peer.y * 2, angle)
       }
 
       if (local.isAdmin && !local.ghostMode && !local.safeMode && magnitude > 0 && now - lastGhostPuff > 42) {
@@ -767,14 +772,14 @@ export default function GameCanvas({
         ctx.globalAlpha = clamp(particle.life / particle.maxLife, 0, 1)
         ctx.fillStyle = particle.color
         ctx.beginPath()
-        ctx.arc(particle.x, particle.y, particle.radius * (.55 + particle.life / particle.maxLife * .45), 0, Math.PI * 2)
+        ctx.arc(particle.x * 2, particle.y * 2, particle.radius * (.55 + particle.life / particle.maxLife * .45), 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.globalAlpha = 1
 
       if (joined) {
         const flingAngle = flingRef.current ? Math.sin(elapsed * 17) * .45 : 0
-        drawPlayer(local, '__self__', position.x, position.y, flingAngle)
+        drawPlayer(local, '__self__', position.x * 2, position.y * 2, flingAngle)
       }
       ctx.restore()
       ctx.restore()
@@ -829,7 +834,7 @@ export default function GameCanvas({
       let closest = Infinity
       for (const peer of remoteRef.current.values()) {
         const distance = Math.hypot(peer.x - x, peer.y - y)
-        const radius = Math.max(30, 18 * clamp(Number(peer.scale) || 1, .5, 2))
+        const radius = Math.max(15, 9 * clamp(Number(peer.scale) || 1, .5, 2))
         if (distance < radius && distance < closest) {
           closest = distance
           selected = peer
