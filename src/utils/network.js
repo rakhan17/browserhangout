@@ -420,7 +420,8 @@ export function connectRoom({
     local.y = clamp(y, 0, WORLD.height)
     if (fling !== undefined) local.fling = fling
     const now = performance.now()
-    const changed = Math.abs(local.x - lastX) > 0.35 || Math.abs(local.y - lastY) > 0.35
+    const changed = !Number.isFinite(lastX) || !Number.isFinite(lastY) ||
+      Math.abs(local.x - lastX) > 0.35 || Math.abs(local.y - lastY) > 0.35
     const stopped = wasMoving && !moving
     if (now - lastPositionSent < 60 || !(changed || stopped || Boolean(local.fling))) return
 
