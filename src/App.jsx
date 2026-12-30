@@ -280,7 +280,7 @@ export default function App() {
       joined={joined} player={localPlayer} players={players} localChat={localChat}
       isChatOpenRef={isChatOpenRef} onMove={sendPosition} onSelectPlayer={setAdminTarget}
       onEmote={(emoji) => network.current?.sendEmote(emoji)}
-      moveVector={moveVector} sprinting={false} minimapVisible={false}
+      moveVector={moveVector} sprinting={false} minimapVisible={true}
     />
     <div className="world-vignette" />
 
@@ -350,11 +350,11 @@ export default function App() {
         </form>
       </aside>
 
-      <div className="player-card">
+      <div className="player-card" aria-label="Player profile">
         <div className={'player-avatar ' + (ghostMode ? 'ghost-avatar' : '')}>
           {ghostMode ? <Ghost size={19}/> : safeMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}
         </div>
-        <div className="player-copy"><p>{ghostMode ? '?' : localPlayer.name}</p><span>{localPlayer.ping == null ? 'PING --' : 'PING ' + Math.round(localPlayer.ping) + ' MS'}</span></div>
+        <div className="player-copy"><p>{ghostMode ? '?' : localPlayer.name}</p></div>
         {localPlayer.isAdmin && <button className="profile-admin" onClick={() => setAdminPanel(true)} aria-label="Admin panel" title="Admin panel"><Settings size={17}/></button>}
       </div>
 
