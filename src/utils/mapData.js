@@ -117,7 +117,7 @@ export function createMapCollisionMask(image) {
   return { width, height, land, solid: expanded }
 }
 
-export function isWalkable(x, y, radius = 16, mask = null) {
+export function isWalkable(x, y, radius = 9, mask = null) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return false
   if (x < radius || y < radius || x > WORLD.width - radius || y > WORLD.height - radius) return false
   if (!mask) return true
