@@ -32,7 +32,8 @@ export function createMapCollisionMask(image) {
   const isRoofColor = (r, g, b) => {
     const darkTerracotta = Math.abs(r - 139) + Math.abs(g - 69) + Math.abs(b - 42) < 105
     const warmBrick = Math.abs(r - 162) + Math.abs(g - 81) + Math.abs(b - 52) < 105
-    return darkTerracotta || warmBrick
+    const terracottaHighlight = Math.abs(r - 191) + Math.abs(g - 96) + Math.abs(b - 64) < 105
+    return darkTerracotta || warmBrick || terracottaHighlight
   }
 
   for (let y = 0; y < height; y++) {
