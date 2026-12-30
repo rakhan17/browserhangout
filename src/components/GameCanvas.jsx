@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react'
-import {
-  FOUNTAIN, getSpawnPoint, INTERIOR_BUILDINGS, isWalkable, WATERFALL, WORLD
-} from '../utils/mapData'
+import { getSpawnPoint, createMapCollisionMask, isWalkable, WORLD } from '../utils/mapData'
 import { decodeAvatar } from '../utils/avatar'
+import mapUrl from '../../map.svg?url'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const flag = (code) => /^[A-Z]{2}$/.test(code || '') && code !== 'EU' && code !== 'XX'
@@ -38,147 +37,25 @@ function drawSnowflake(ctx, x, y, size, rotation = 0) {
   ctx.restore()
 }
 
-function drawTree(ctx, tree) {
-  ctx.fillStyle = 'rgba(28,48,35,.20)'
-  ctx.beginPath()
-  ctx.ellipse(tree.x + 7, tree.y + 13, tree.r * 1.12, tree.r * .78, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#765c42'
-  ctx.fillRect(tree.x - 4, tree.y + 3, 8, 17)
-  ctx.fillStyle = '#315d40'
-  ctx.beginPath()
-  ctx.arc(tree.x, tree.y, tree.r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#47764e'
-  ctx.beginPath()
-  ctx.arc(tree.x - tree.r * .23, tree.y - tree.r * .25, tree.r * .64, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = 'rgba(196,220,154,.22)'
-  ctx.beginPath()
-  ctx.arc(tree.x - tree.r * .33, tree.y - tree.r * .38, tree.r * .25, 0, Math.PI * 2)
-  ctx.fill()
-}
-
-function drawInterior(ctx, house) {
-  const { x, y, width: w, height: h } = house
-  ctx.save()
-  // Replace the baked roof with a visible top-down room when occupied.
-  ctx.fillStyle = '#9aad77'
-  ctx.fillRect(x - 8, y - 9, w + 16, h + 18)
-  ctx.fillStyle = '#bd956d'
-  ctx.fillRect(x + 7, y + 7, w - 14, h - 14)
-  ctx.strokeStyle = '#8b6b4f'
-  ctx.lineWidth = 2
-  for (let plank = 1; plank < 6; plank++) {
-    const py = y + 7 + plank * (h - 14) / 6
-    ctx.beginPath()
-    ctx.moveTo(x + 8, py)
-    ctx.lineTo(x + w - 8, py)
-    ctx.stroke()
-  }
-
-  // Rug and compact furniture, sized to the house footprint.
-  ctx.fillStyle = '#6d8270'
-  rounded(ctx, x + w * .35, y + h * .38, w * .34, h * .34, 8)
-  ctx.fill()
-  ctx.strokeStyle = 'rgba(245,235,210,.7)'
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-
-  ctx.fillStyle = '#e3d5bd'
-  rounded(ctx, x + 13, y + 13, w * .3, h * .25, 6)
-  ctx.fill()
-  ctx.fillStyle = '#9a795c'
-  ctx.fillRect(x + 17, y + 17, w * .3 - 8, 8)
-  ctx.fillStyle = '#f0e8d9'
-  ctx.fillRect(x + 20, y + 18, w * .3 - 14, 6)
-
-  ctx.fillStyle = '#805d43'
-  rounded(ctx, x + w * .62, y + h * .18, w * .23, h * .2, 5)
-  ctx.fill()
-  ctx.fillStyle = '#d9c4a1'
-  ctx.fillRect(x + w * .65, y + h * .21, w * .17, h * .12)
-
-  ctx.fillStyle = '#75543d'
-  ctx.fillRect(x + w * .14, y + h * .59, w * .2, 7)
-  ctx.fillRect(x + w * .17, y + h * .55, 5, 16)
-  ctx.fillRect(x + w * .29, y + h * .55, 5, 16)
-
-  // Solid walls with a gap at the open south-facing door.
-  ctx.strokeStyle = '#6d5a48'
-  ctx.lineWidth = 8
-  ctx.lineCap = 'square'
-  ctx.beginPath()
-  ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + w - 3, y + 3)
-  ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + 3, y + h - 3)
-  ctx.moveTo(x + w - 3, y + 3); ctx.lineTo(x + w - 3, y + h - 3)
-  ctx.moveTo(x + 3, y + h - 3); ctx.lineTo(x + w * .38, y + h - 3)
-  ctx.moveTo(x + w * .62, y + h - 3); ctx.lineTo(x + w - 3, y + h - 3)
-  ctx.stroke()
-
-  // Roof fades to ten percent, leaving the room readable beneath it.
-  ctx.globalAlpha = .1
-  ctx.fillStyle = house.roof || '#b9674f'
-  ctx.fillRect(x + 5, y + 5, w - 10, h - 10)
-  ctx.globalAlpha = 1
-  ctx.restore()
-}
-
-function buildMap() {
+function buildMap(onReady) {
   const canvas = document.createElement('canvas')
   canvas.width = WORLD.width
   canvas.height = WORLD.height
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvas
 
-  const paintFallback = () => {
-    ctx.fillStyle = '#6f8a5b'
-    ctx.fillRect(0, 0, WORLD.width, WORLD.height)
-    ctx.strokeStyle = 'rgba(234,229,207,.22)'
-    ctx.lineWidth = 3
-    for (let y = 120; y < WORLD.height; y += 150) {
-      ctx.beginPath()
-      ctx.moveTo(100, y)
-      ctx.lineTo(WORLD.width - 100, y)
-      ctx.stroke()
-    }
-  }
-
-  const paintLabels = () => {
-    const label = (text, x, y, angle = 0) => {
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.rotate(angle)
-      ctx.font = '800 25px "DM Sans", sans-serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      const width = ctx.measureText(text).width + 34
-      ctx.fillStyle = 'rgba(33,57,45,.78)'
-      rounded(ctx, -width / 2, -18, width, 36, 12)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(236,232,211,.28)'
-      ctx.lineWidth = 1.5
-      ctx.stroke()
-      ctx.fillStyle = '#f0ead6'
-      ctx.fillText(text, 0, 1)
-      ctx.restore()
-    }
-    label('RESIDENTIAL QUARTER', 1120, 2300, -.015)
-    label('CENTRAL BOULEVARD', 2420, 2850, -.018)
-    label('COMMUNITY PARK', 1315, 4050, 0)
-  }
-
-  paintFallback()
   const mapImage = new Image()
   mapImage.onload = () => {
-    ctx.clearRect(0, 0, WORLD.width, WORLD.height)
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(mapImage, 0, 0, WORLD.width, WORLD.height)
-    paintLabels()
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(mapImage, 0, 0, canvas.width, canvas.height)
+    try {
+      onReady?.(mapImage)
+    } catch (error) {
+      console.warn('Unable to prepare map collision:', error)
+    }
   }
-  mapImage.onerror = () => paintLabels()
-  mapImage.src = '/city-layout.svg'
+  mapImage.onerror = () => console.error('Unable to load the original map.svg asset.')
+  mapImage.src = mapUrl
   return canvas
 }
 
@@ -198,6 +75,7 @@ export default function GameCanvas({
   const canvasRef = useRef(null)
   const miniRef = useRef(null)
   const mapRef = useRef(null)
+  const collisionMaskRef = useRef(null)
   const posRef = useRef(getSpawnPoint())
   const camRef = useRef({ x: 0, y: 0 })
   const keysRef = useRef(new Set())
@@ -405,7 +283,11 @@ export default function GameCanvas({
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
     observer?.observe(canvas)
     window.addEventListener('resize', resize)
-    if (!mapRef.current) mapRef.current = buildMap()
+    if (!mapRef.current) {
+      mapRef.current = buildMap((image) => {
+        collisionMaskRef.current = createMapCollisionMask(image)
+      })
+    }
 
     const addParticle = (x, y, color, life, radius, vx = 0, vy = 0) => {
       const particles = particlesRef.current
@@ -653,30 +535,6 @@ export default function GameCanvas({
       ctx.restore()
     }
 
-    const drawWaterEffects = (_width, _height, cx, cy) => {
-      ctx.save()
-      ctx.translate(-cx, -cy)
-      // Soft moving highlights on the park pond and fountain basin.
-      ctx.strokeStyle = 'rgba(235,255,249,.62)'
-      ctx.lineWidth = 2
-      for (let i = 0; i < 5; i++) {
-        const radius = 22 + ((elapsed * 24 + i * 31) % 96)
-        ctx.globalAlpha = 1 - (radius - 22) / 96
-        ctx.beginPath()
-        ctx.ellipse(WATERFALL.x, WATERFALL.y + 15, radius * 1.7, radius * .48, 0, 0, Math.PI * 2)
-        ctx.stroke()
-      }
-      for (let i = 0; i < 4; i++) {
-        const radius = 13 + ((elapsed * 21 + i * 27) % 68)
-        ctx.globalAlpha = 1 - (radius - 13) / 68
-        ctx.beginPath()
-        ctx.arc(FOUNTAIN.x, FOUNTAIN.y, radius, 0, Math.PI * 2)
-        ctx.stroke()
-      }
-      ctx.globalAlpha = 1
-      ctx.restore()
-    }
-
     const drawMini = (cam) => {
       if (!controlsRef.current.minimapVisible) return
       const mini = miniRef.current
@@ -755,8 +613,8 @@ export default function GameCanvas({
         for (let i = 0; i < steps; i++) {
           const nextX = position.x + stepX / steps
           const nextY = position.y + stepY / steps
-          if (isWalkable(nextX, position.y, radius)) position.x = nextX
-          if (isWalkable(position.x, nextY, radius)) position.y = nextY
+          if (isWalkable(nextX, position.y, radius, collisionMaskRef.current)) position.x = nextX
+          if (isWalkable(position.x, nextY, radius, collisionMaskRef.current)) position.y = nextY
         }
       }
 
@@ -772,9 +630,9 @@ export default function GameCanvas({
         for (let i = 0; i < flingSteps; i++) {
           const nextX = position.x + flingStepX / flingSteps
           const nextY = position.y + flingStepY / flingSteps
-          if (isWalkable(nextX, position.y, radius)) position.x = nextX
+          if (isWalkable(nextX, position.y, radius, collisionMaskRef.current)) position.x = nextX
           else fling.vx *= -.52
-          if (isWalkable(position.x, nextY, radius)) position.y = nextY
+          if (isWalkable(position.x, nextY, radius, collisionMaskRef.current)) position.y = nextY
           else fling.vy *= -.38
         }
         fling.vx *= Math.pow(.988, dt * 60)
@@ -806,7 +664,6 @@ export default function GameCanvas({
         ctx.drawImage(mapRef.current, cameraX, cameraY, visibleWidth, visibleHeight, 0, 0, visibleWidth, visibleHeight)
       }
 
-      drawWaterEffects(width, height, cameraX, cameraY)
       ctx.save()
       ctx.translate(-cameraX, -cameraY)
 
@@ -823,14 +680,6 @@ export default function GameCanvas({
           addParticle(peer.x + (Math.random() - .5) * 30, peer.y + 15, '#a855f7', .8, 3 + Math.random() * 4, (Math.random() - .5) * 18, -10 - Math.random() * 18)
           lastGhostPuff = now
         }
-      }
-
-      // Reveal interiors only while a player is inside one of the marked homes.
-      const occupants = [position, ...remoteRef.current.values()]
-      for (const house of INTERIOR_BUILDINGS) {
-        const occupied = occupants.some(actor => actor && actor.x > house.x &&
-          actor.x < house.x + house.width && actor.y > house.y && actor.y < house.y + house.height)
-        if (occupied) drawInterior(ctx, house)
       }
 
       const localBubbles = (Array.isArray(chatRef.current) ? chatRef.current : [])
@@ -873,12 +722,6 @@ export default function GameCanvas({
           (controlsRef.current.sprinting || keys.has('shift')) && magnitude > 0) {
         addParticle(position.x, position.y + 11, '#d4c3a0', .42, 2.5 + Math.random() * 2, (Math.random() - .5) * 22, -8)
         lastDust = now
-      }
-
-      if (joined && (Math.hypot(position.x - FOUNTAIN.x, position.y - FOUNTAIN.y) < 150 ||
-          Math.hypot(position.x - WATERFALL.x, position.y - WATERFALL.y - 15) < 220) &&
-          Math.random() < .22) {
-        addParticle(position.x + (Math.random() - .5) * 30, position.y + 8, '#bcecf0', .48, 2.5 + Math.random() * 2, (Math.random() - .5) * 18, -18)
       }
 
       const particles = particlesRef.current
