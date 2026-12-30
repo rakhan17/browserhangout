@@ -1587,3 +1587,20 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .minimap-title { padding-bottom: 4px; font-size: 7px; }
   .minimap-canvas { width: 98px; height: 150px; }
 }
+
+
+/* Role colours remain visible in the chat panel's monochrome theme. */
+.chat-window .chat-message.admin .chat-meta {
+  color: #d6a400;
+}
+.chat-window .chat-message.ghost .chat-meta {
+  color: #9360c5;
+}
+.chat-window .chat-message.admin {
+  border-color: rgba(214,164,0,.24);
+  background: #fffbed;
+}
+.chat-window .chat-message.ghost {
+  border-color: rgba(147,96,197,.22);
+  background: #f8f2ff;
+}
