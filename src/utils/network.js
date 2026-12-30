@@ -151,7 +151,7 @@ export function connectRoom({
     for (const key of [
       'name', 'region', 'isAdmin', 'ghostMode', 'safeMode', 'scale', 'emote',
       'emoteUntil', 'jailed', 'jailedBy', 'grabbedBy', 'grabTarget', 'frozenUntil',
-      'fling', 'teleportAt', 'frozenBy'
+      'fling', 'teleportAt', 'frozenBy', 'avatar'
     ]) {
       if (data[key] !== undefined) peer[key] = data[key]
     }
@@ -394,7 +394,13 @@ export function connectRoom({
   const pendingPeerSync = new Set()
   const syncPeer = (peerId) => {
     if (closed) return
-    stateAction.send(snapshot(), { target: peerId })
+    // Include the compact avatar in targeted profile sync. The separate
+    // avatar channel remains for updates, but this handshake is reliable even
+    // when the first avatar request races peer data-channel readiness.
+    stateAction.send({
+      ...snapshot(),
+      avatar: (!local.safeMode && !local.ghostMode) ? local.avatar : ''
+    }, { target: peerId })
     sendAvatarTo(peerId)
   }
 
