@@ -15,8 +15,8 @@ export function getSpawnPoint() {
  * untouched; its original warm roof fills are used as the collision source.
  */
 export function createMapCollisionMask(image) {
-  const width = Math.ceil(MAP_VIEWBOX.width * 2)
-  const height = Math.ceil(MAP_VIEWBOX.height * 2)
+  const width = Math.ceil(MAP_VIEWBOX.width * 4)
+  const height = Math.ceil(MAP_VIEWBOX.height * 4)
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -29,11 +29,22 @@ export function createMapCollisionMask(image) {
   const land = new Uint8Array(width * height)
   const roof = new Uint8Array(width * height)
 
+  // Detect the warm terracotta hue family rather than comparing raw RGB.
+  // SVG roof layers use opacity, so their rendered RGB varies with the land
+  // underneath. Green fields, grey paths and blue water are excluded by hue.
   const isRoofColor = (r, g, b) => {
-    const darkTerracotta = Math.abs(r - 139) + Math.abs(g - 69) + Math.abs(b - 42) < 105
-    const warmBrick = Math.abs(r - 162) + Math.abs(g - 81) + Math.abs(b - 52) < 105
-    const terracottaHighlight = Math.abs(r - 191) + Math.abs(g - 96) + Math.abs(b - 64) < 105
-    return darkTerracotta || warmBrick || terracottaHighlight
+    const red = r / 255, green = g / 255, blue = b / 255
+    const max = Math.max(red, green, blue)
+    const min = Math.min(red, green, blue)
+    const delta = max - min
+    if (delta < .075 || max < .16) return false
+    let hue = 0
+    if (max === red) hue = ((green - blue) / delta) % 6
+    else if (max === green) hue = (blue - red) / delta + 2
+    else hue = (red - green) / delta + 4
+    hue = (hue * 60 + 360) % 360
+    const saturation = delta / max
+    return hue <= 27 || hue >= 350 ? saturation > .19 && max < .9 : false
   }
 
   for (let y = 0; y < height; y++) {
@@ -87,12 +98,23 @@ export function createMapCollisionMask(image) {
 
     const componentWidth = maxX - minX + 1
     const componentHeight = maxY - minY + 1
-    if (component.length >= 28 && componentWidth >= 9 && componentHeight >= 6) {
+    if (component.length >= 24 && componentWidth >= 8 && componentHeight >= 5) {
       for (const index of component) solid[index] = 1
     }
   }
 
-  return { width, height, land, solid }
+  // Expand roof silhouettes slightly so collision covers the full building edge,
+  // including anti-aliased borders and tiny gaps between roof highlight layers.
+  const expanded = new Uint8Array(solid)
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const index = y * width + x
+      if (!solid[index]) continue
+      expanded[index - 1] = 1; expanded[index + 1] = 1
+      expanded[index - width] = 1; expanded[index + width] = 1
+    }
+  }
+  return { width, height, land, solid: expanded }
 }
 
 export function isWalkable(x, y, radius = 16, mask = null) {
