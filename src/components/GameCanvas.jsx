@@ -317,42 +317,65 @@ export default function GameCanvas({
       ctx.fill()
 
       if (ghost) {
-        // A clean white ghost silhouette: no scythe, dark robe, or purple body accents.
+        // A softer, rounded spirit: compact head, broad flowing robe and a
+        // scalloped hem so the silhouette reads as one clean character.
         ctx.save()
-        ctx.translate(0, Math.sin(elapsed * 2.4) * 1.5)
+        const bob = Math.sin(elapsed * 2.35) * 1.8
+        ctx.translate(0, bob)
         ctx.scale(peer.facing < 0 ? -1 : 1, 1)
-        ctx.fillStyle = 'rgba(168,85,247,.10)'
+
+        const halo = ctx.createRadialGradient(0, -6, 2, 0, 0, 42)
+        halo.addColorStop(0, 'rgba(255,255,255,.22)')
+        halo.addColorStop(1, 'rgba(255,255,255,0)')
+        ctx.fillStyle = halo
         ctx.beginPath()
-        ctx.ellipse(0, 1, 25, 31, 0, 0, Math.PI * 2)
+        ctx.ellipse(0, -2, 31, 38, 0, 0, Math.PI * 2)
         ctx.fill()
-        ctx.shadowColor = 'rgba(255,255,255,.28)'
-        ctx.shadowBlur = 12
-        ctx.fillStyle = '#ffffff'
-        ctx.strokeStyle = 'rgba(225,230,235,.95)'
+
+        const robe = ctx.createLinearGradient(0, -35, 0, 29)
+        robe.addColorStop(0, '#ffffff')
+        robe.addColorStop(.55, '#f7f8fb')
+        robe.addColorStop(1, '#dfe4eb')
+        ctx.shadowColor = 'rgba(255,255,255,.42)'
+        ctx.shadowBlur = 15
+        ctx.fillStyle = robe
+        ctx.strokeStyle = 'rgba(255,255,255,.96)'
         ctx.lineWidth = 1.6
+        ctx.lineJoin = 'round'
         ctx.beginPath()
-        ctx.moveTo(-12, 0)
-        ctx.quadraticCurveTo(-17, -8, -15, -19)
-        ctx.quadraticCurveTo(-13, -31, 0, -31)
-        ctx.quadraticCurveTo(13, -31, 15, -19)
-        ctx.quadraticCurveTo(17, -8, 12, 0)
-        ctx.lineTo(27, 20)
-        ctx.quadraticCurveTo(20, 28, 12, 22)
-        ctx.quadraticCurveTo(5, 17, 0, 24)
-        ctx.quadraticCurveTo(-7, 31, -14, 24)
-        ctx.quadraticCurveTo(-22, 18, -27, 25)
-        ctx.lineTo(-12, 0)
+        ctx.moveTo(-11, 1)
+        ctx.bezierCurveTo(-16, -5, -17, -11, -16, -19)
+        ctx.bezierCurveTo(-15, -29, -8, -35, 0, -35)
+        ctx.bezierCurveTo(10, -35, 17, -28, 17, -18)
+        ctx.bezierCurveTo(18, -10, 16, -4, 11, 2)
+        ctx.bezierCurveTo(16, 9, 22, 17, 25, 25)
+        ctx.quadraticCurveTo(18, 31, 11, 25)
+        ctx.quadraticCurveTo(5, 20, 0, 26)
+        ctx.quadraticCurveTo(-7, 32, -14, 25)
+        ctx.quadraticCurveTo(-21, 19, -26, 25)
+        ctx.bezierCurveTo(-23, 15, -17, 7, -11, 1)
         ctx.closePath()
         ctx.fill()
         ctx.stroke()
+
         ctx.shadowBlur = 0
-        ctx.fillStyle = '#333333'
+        ctx.lineCap = 'round'
+        ctx.strokeStyle = 'rgba(197,205,216,.58)'
+        ctx.lineWidth = 1.2
         ctx.beginPath()
-        ctx.ellipse(-5, -13, 1.8, 3.3, 0, 0, Math.PI * 2)
-        ctx.ellipse(5, -13, 1.8, 3.3, 0, 0, Math.PI * 2)
+        ctx.moveTo(-12, 5)
+        ctx.quadraticCurveTo(-8, 13, -11, 21)
+        ctx.moveTo(11, 5)
+        ctx.quadraticCurveTo(7, 14, 11, 21)
+        ctx.stroke()
+
+        ctx.fillStyle = '#343943'
+        ctx.beginPath()
+        ctx.ellipse(-5.7, -14, 2.1, 3.5, -.08, 0, Math.PI * 2)
+        ctx.ellipse(5.7, -14, 2.1, 3.5, .08, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
-      } else if (image && image.complete && image.naturalWidth > 0) {
+      }else if (image && image.complete && image.naturalWidth > 0) {
         ctx.save()
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
