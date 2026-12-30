@@ -37,15 +37,8 @@ function drawSnowflake(ctx, x, y, size, rotation = 0) {
   ctx.restore()
 }
 
-function buildMap(onReady) {
+function buildMap() {
   const mapImage = new Image()
-  mapImage.onload = () => {
-    try {
-      onReady?.(mapImage)
-    } catch (error) {
-      console.warn('Unable to prepare city map:', error)
-    }
-  }
   mapImage.onerror = () => console.error('Unable to load city-map.svg.')
   mapImage.src = mapUrl
   return mapImage
@@ -553,7 +546,7 @@ export default function GameCanvas({
     const drawMini = (cam) => {
       if (!controlsRef.current.minimapVisible) return
       const mini = miniRef.current
-      if (!mini || !mapRef.current) return
+      if (!mini || !mapRef.current?.complete) return
       const miniCtx = mini.getContext('2d')
       if (!miniCtx) return
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -627,18 +620,13 @@ export default function GameCanvas({
         position.y += (currentPlayer.grabTarget.y - position.y) * alpha
       } else if (joined && !frozen && !isChatOpenRef.current && magnitude > 0) {
         const speed = (controlsRef.current.sprinting || keys.has('shift')) ? 405 : 278
-        const radius = 9 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
+        const radius = 15 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const stepX = dx * speed * dt
         const stepY = dy * speed * dt
-        // Sub-stepping prevents tunnelling through small obstacles on slow frames.
-        const steps = Math.max(1, Math.ceil(Math.max(Math.abs(stepX), Math.abs(stepY)) / 6))
-        for (let i = 0; i < steps; i++) {
-          const nextX = position.x + stepX / steps
-          const nextY = position.y + stepY / steps
-          const moved = collisionWorld.move(position.x, position.y, stepX / steps, stepY / steps, radius)
-          position.x = moved.x
-          position.y = moved.y
-        }
+        // The authored collision engine handles sub-stepping and wall sliding.
+        const moved = collisionWorld.move(position.x, position.y, stepX, stepY, radius)
+        position.x = moved.x
+        position.y = moved.y
       }
 
       // Fling runs on the target's own simulation and streams its resulting position.
@@ -646,7 +634,7 @@ export default function GameCanvas({
       if (joined && fling) {
         fling.age += dt
         fling.vy += 1380 * dt
-        const radius = 9 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
+        const radius = 15 * clamp(Number(currentPlayer.scale) || 1, .65, 1.8)
         const flingStepX = fling.vx * dt
         const flingStepY = fling.vy * dt
         const flingSteps = Math.max(1, Math.ceil(Math.max(Math.abs(flingStepX), Math.abs(flingStepY)) / 6))
