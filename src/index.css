@@ -1527,6 +1527,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 /* Centered profile bridge between the left and right HUD clusters. */
 .player-card {
+  display: flex !important;
   top: max(16px,env(safe-area-inset-top));
   bottom: auto;
   left: 50%;
