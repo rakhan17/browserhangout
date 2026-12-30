@@ -14,6 +14,30 @@ function rounded(ctx, x, y, width, height, radius) {
   ctx.roundRect(x, y, width, height, radius)
 }
 
+function drawSnowflake(ctx, x, y, size, rotation = 0) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rotation)
+  ctx.strokeStyle = 'rgba(225,248,255,.98)'
+  ctx.lineWidth = 1.7
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.save()
+    ctx.rotate(arm * Math.PI / 3)
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(0, -size)
+    ctx.moveTo(0, -size * .62)
+    ctx.lineTo(-size * .28, -size * .88)
+    ctx.moveTo(0, -size * .62)
+    ctx.lineTo(size * .28, -size * .88)
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
 function drawTree(ctx, tree) {
   ctx.fillStyle = 'rgba(28,48,35,.20)'
   ctx.beginPath()
@@ -180,6 +204,7 @@ export default function GameCanvas({
   const remoteRef = useRef(new Map())
   const bubbleHistoryRef = useRef(new Map())
   const avatarRef = useRef(new Map())
+  const jailImageRef = useRef(null)
   const avatarSrcRef = useRef(new Map())
   const playerRef = useRef(player)
   const chatRef = useRef(localChat)
@@ -194,6 +219,19 @@ export default function GameCanvas({
 
   playerRef.current = player
   chatRef.current = localChat
+
+  useEffect(() => {
+    let alive = true
+    const image = new Image()
+    image.onload = () => {
+      if (alive) jailImageRef.current = image
+    }
+    image.src = '/jail-cell.svg'
+    return () => {
+      alive = false
+      jailImageRef.current = null
+    }
+  }, [])
   controlsRef.current = { moveVector, sprinting, minimapVisible }
 
   useEffect(() => {
@@ -379,6 +417,7 @@ export default function GameCanvas({
       const ghost = Boolean(peer.ghostMode)
       const privateProfile = Boolean(peer.safeMode)
       const admin = Boolean(peer.isAdmin) && !ghost && !privateProfile
+      const frozen = (peer.frozenUntil || 0) > Date.now()
       const scale = clamp(Number(peer.scale) || 1, 0.08, 8)
       const image = (!ghost && !privateProfile) ? avatarRef.current.get(id) : null
       const emoteActive = peer.emote && peer.emoteUntil > Date.now()
@@ -405,23 +444,25 @@ export default function GameCanvas({
         ctx.strokeStyle = 'rgba(225,230,235,.95)'
         ctx.lineWidth = 1.6
         ctx.beginPath()
-        ctx.moveTo(-18, 5)
-        ctx.quadraticCurveTo(-23, -4, -18, -17)
-        ctx.quadraticCurveTo(-13, -30, 0, -29)
-        ctx.quadraticCurveTo(14, -29, 19, -16)
-        ctx.quadraticCurveTo(23, -4, 18, 6)
-        ctx.lineTo(18, 22)
-        ctx.quadraticCurveTo(11, 16, 5, 23)
-        ctx.quadraticCurveTo(0, 28, -6, 22)
-        ctx.quadraticCurveTo(-12, 16, -18, 23)
+        ctx.moveTo(-12, 0)
+        ctx.quadraticCurveTo(-17, -8, -15, -19)
+        ctx.quadraticCurveTo(-13, -31, 0, -31)
+        ctx.quadraticCurveTo(13, -31, 15, -19)
+        ctx.quadraticCurveTo(17, -8, 12, 0)
+        ctx.lineTo(27, 20)
+        ctx.quadraticCurveTo(20, 28, 12, 22)
+        ctx.quadraticCurveTo(5, 17, 0, 24)
+        ctx.quadraticCurveTo(-7, 31, -14, 24)
+        ctx.quadraticCurveTo(-22, 18, -27, 25)
+        ctx.lineTo(-12, 0)
         ctx.closePath()
         ctx.fill()
         ctx.stroke()
         ctx.shadowBlur = 0
         ctx.fillStyle = '#333333'
         ctx.beginPath()
-        ctx.ellipse(-6, -10, 2.3, 4, 0, 0, Math.PI * 2)
-        ctx.ellipse(6, -10, 2.3, 4, 0, 0, Math.PI * 2)
+        ctx.ellipse(-5, -13, 1.8, 3.3, 0, 0, Math.PI * 2)
+        ctx.ellipse(5, -13, 1.8, 3.3, 0, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
       } else if (image && image.complete && image.naturalWidth > 0) {
@@ -430,18 +471,22 @@ export default function GameCanvas({
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
         ctx.clip()
         ctx.drawImage(image, -15, -15, 30, 30)
+        if (frozen) {
+          ctx.fillStyle = 'rgba(91,190,239,.48)'
+          ctx.fillRect(-15, -15, 30, 30)
+        }
         ctx.restore()
-        ctx.strokeStyle = '#dce2d6'
+        ctx.strokeStyle = frozen ? '#8bd8f5' : '#dce2d6'
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
         ctx.stroke()
       } else {
         const gradient = ctx.createRadialGradient(-6, -7, 2, 0, 0, 18)
-        gradient.addColorStop(0, '#c9cece')
-        gradient.addColorStop(1, '#727d7d')
+        gradient.addColorStop(0, frozen ? '#d8f5ff' : '#c9cece')
+        gradient.addColorStop(1, frozen ? '#4b9fc2' : '#727d7d')
         ctx.fillStyle = gradient
-        ctx.strokeStyle = '#485452'
+        ctx.strokeStyle = frozen ? '#397d9e' : '#485452'
         ctx.lineWidth = 2
         ctx.beginPath()
         ctx.arc(0, 0, 15, 0, Math.PI * 2)
@@ -483,59 +528,34 @@ export default function GameCanvas({
       }
 
       if (peer.jailed && !peer.grabbedBy) {
-        // Compact steel cell with straight bars and a crisp silhouette.
-        ctx.save()
-        ctx.fillStyle = 'rgba(25,25,25,.12)'
-        ctx.strokeStyle = 'rgba(255,255,255,.92)'
-        ctx.lineWidth = 1.8
-        ctx.shadowColor = 'rgba(0,0,0,.22)'
-        ctx.shadowBlur = 9
-        ctx.beginPath()
-        ctx.roundRect(-28, -34, 56, 68, 9)
-        ctx.fill()
-        ctx.stroke()
-        ctx.shadowBlur = 0
-        ctx.strokeStyle = 'rgba(255,255,255,.76)'
-        ctx.lineWidth = 1.25
-        for (const offset of [-14, 0, 14]) {
-          ctx.beginPath()
-          ctx.moveTo(offset, -29)
-          ctx.lineTo(offset, 29)
-          ctx.stroke()
+        const cage = jailImageRef.current
+        if (cage?.complete && cage.naturalWidth > 0) {
+          ctx.save()
+          ctx.shadowColor = 'rgba(0,0,0,.2)'
+          ctx.shadowBlur = 7
+          ctx.drawImage(cage, -34, -45, 68, 88)
+          ctx.restore()
         }
-        ctx.beginPath()
-        ctx.moveTo(-24, -17); ctx.lineTo(24, -17)
-        ctx.moveTo(-24, 17); ctx.lineTo(24, 17)
-        ctx.stroke()
-        ctx.restore()
       }
 
-      if ((peer.frozenUntil || 0) > Date.now()) {
-        // Frost ring and fine ice facets keep the effect readable without a box.
+      if (frozen) {
         ctx.save()
         const pulse = 1 + Math.sin(elapsed * 4) * .035
         ctx.scale(pulse, pulse)
         ctx.strokeStyle = 'rgba(220,246,255,.94)'
-        ctx.fillStyle = 'rgba(206,238,248,.12)'
+        ctx.fillStyle = 'rgba(137,211,241,.16)'
         ctx.lineWidth = 2
-        ctx.shadowColor = 'rgba(180,231,248,.65)'
+        ctx.shadowColor = 'rgba(116,207,244,.68)'
         ctx.shadowBlur = 12
         ctx.beginPath()
         ctx.ellipse(0, 1, 29, 24, 0, 0, Math.PI * 2)
         ctx.fill()
         ctx.stroke()
         ctx.shadowBlur = 0
-        ctx.lineWidth = 1.6
-        for (let i = 0; i < 6; i++) {
-          const angle = elapsed * .18 + i * Math.PI / 3
-          const x1 = Math.cos(angle) * 20
-          const y1 = Math.sin(angle) * 17
-          const x2 = Math.cos(angle) * 30
-          const y2 = Math.sin(angle) * 25
-          ctx.beginPath()
-          ctx.moveTo(x1, y1)
-          ctx.lineTo(x2, y2)
-          ctx.stroke()
+        ctx.lineWidth = 1.5
+        for (let i = 0; i < 4; i++) {
+          const angle = elapsed * .34 + i * Math.PI / 2
+          drawSnowflake(ctx, Math.cos(angle) * 31, -2 + Math.sin(angle) * 25, 5.2, elapsed * .2 + i)
         }
         ctx.restore()
       }
@@ -547,13 +567,18 @@ export default function GameCanvas({
         ctx.font = '700 11px sans-serif'
         const width = Math.min(220, ctx.measureText(label).width + 22)
         const labelY = -47
-        ctx.fillStyle = 'rgba(19,29,42,.94)'
+        ctx.fillStyle = admin ? '#e7b93f' : 'rgba(19,29,42,.94)'
         rounded(ctx, -width / 2, labelY - 10, width, 21, 8)
         ctx.fill()
-        ctx.fillStyle = '#f3f4ec'
+        ctx.fillStyle = admin ? '#171717' : '#f3f4ec'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText(label, 0, labelY + 1, width - 12)
+        if (admin) {
+          ctx.font = '900 9px sans-serif'
+          ctx.fillStyle = '#e7b93f'
+          ctx.fillText('ADMIN', 0, labelY - 17)
+        }
       }
 
       if (bubbleStack.length) {
@@ -581,24 +606,38 @@ export default function GameCanvas({
           const height = 34
           const y = -82 - (bubbleStack.length - 1 - index) * 41 + rise + stackOffset
           ctx.globalAlpha = fade
+          const left = -width / 2
+          const right = width / 2
+          const top = y - height / 2
+          const bottom = y + height / 2
+          const radius = 12
+          const hasTail = index === bubbleStack.length - 1
           ctx.shadowColor = 'rgba(0,0,0,.18)'
           ctx.shadowBlur = 8
           ctx.shadowOffsetY = 2
           ctx.fillStyle = '#ffffff'
           ctx.strokeStyle = 'rgba(24,24,24,.15)'
           ctx.lineWidth = 1
-          rounded(ctx, -width / 2, y - height / 2, width, height, 12)
+          ctx.beginPath()
+          ctx.moveTo(left + radius, top)
+          ctx.lineTo(right - radius, top)
+          ctx.quadraticCurveTo(right, top, right, top + radius)
+          ctx.lineTo(right, bottom - radius)
+          ctx.quadraticCurveTo(right, bottom, right - radius, bottom)
+          if (hasTail) {
+            ctx.lineTo(5, bottom)
+            ctx.lineTo(0, bottom + 6)
+            ctx.lineTo(-5, bottom)
+          }
+          ctx.lineTo(left + radius, bottom)
+          ctx.quadraticCurveTo(left, bottom, left, bottom - radius)
+          ctx.lineTo(left, top + radius)
+          ctx.quadraticCurveTo(left, top, left + radius, top)
+          ctx.closePath()
           ctx.fill()
           ctx.stroke()
           ctx.shadowBlur = 0
           ctx.shadowOffsetY = 0
-          ctx.beginPath()
-          ctx.moveTo(-5, y + height / 2 - 1)
-          ctx.lineTo(0, y + height / 2 + 5)
-          ctx.lineTo(5, y + height / 2 - 1)
-          ctx.closePath()
-          ctx.fill()
-          ctx.stroke()
           ctx.fillStyle = '#171717'
           ctx.fillText(text, 0, y, width - 18)
         })
