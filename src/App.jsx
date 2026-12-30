@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight, Camera, Check, CircleHelp, Compass, Ghost, Leaf, LockKeyhole, LogOut,
-  Maximize2, MessageCircle, Minimize2, Send, Settings2, ShieldCheck, ShieldOff,
+  Maximize2, MessageCircle, Minimize2, Send, Settings, Settings2, ShieldCheck, ShieldOff,
   Smile, Snowflake, Sparkles, Users, X
 } from 'lucide-react'
 import GameCanvas from './components/GameCanvas'
@@ -355,7 +355,7 @@ export default function App() {
           {ghostMode ? <Ghost size={19}/> : safeMode || !avatar ? <span>?</span> : <img src={avatar} alt="Your avatar"/>}
         </div>
         <div className="player-copy"><p>{ghostMode ? '?' : localPlayer.name}</p><span>{localPlayer.ping == null ? 'PING --' : 'PING ' + Math.round(localPlayer.ping) + ' MS'}</span></div>
-        {localPlayer.isAdmin && <button className="profile-admin" onClick={() => setAdminPanel(true)} aria-label="Admin panel" title="Admin panel"><Settings2 size={17}/></button>}
+        {localPlayer.isAdmin && <button className="profile-admin" onClick={() => setAdminPanel(true)} aria-label="Admin panel" title="Admin panel"><Settings size={17}/></button>}
       </div>
 
       <div className="mobile-controls">
